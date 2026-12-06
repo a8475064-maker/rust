@@ -39,7 +39,7 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 <div class="vignette"></div><div class="cross"></div><div id="feed"></div>
 </div>
 <div id="bottom">
-<p id="hint">WASD — движение · зажми ЛКМ и веди мышь — обзор · Shift — бег · E — добыча/ящик · F/Space — удар · C — топор · G/H/J — фундамент/стена/костёр · B — дверь · V — генератор · N — солнечная панель · M — аккумулятор · L — лампа · P — опора · R — еда</p>
+<p id="hint">WASD — движение/плавание · Shift — бег · зажми ЛКМ и веди мышь — обзор · E — добыча/ящик · F/Space — удар · C — топор · G/H/J — фундамент/стена/костёр · B — дверь · V — генератор · N — солнечная панель · M — аккумулятор · L — лампа · P — опора · R — еда</p>
 <div id="bars">
 <button data-a="axe">Создать каменный топор (C)</button>
 <button data-a="foundation">Фундамент (G)</button>
@@ -72,7 +72,7 @@ function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);}
 const WATER_Y=-2.25;
-const islands=[{x:0,z:0,r:57,h:5.2},{x:84,z:18,r:39,h:4.7},{x:-78,z:-53,r:35,h:4.3},{x:-15,z:111,r:32,h:3.9},{x:-132,z:41,r:41,h:4.8},{x:116,z:-94,r:31,h:3.8}];
+const islands=[{x:0,z:0,r:52,h:5.2},{x:84,z:18,r:32,h:4.7},{x:-78,z:-53,r:35,h:4.3},{x:-15,z:111,r:32,h:3.9},{x:-132,z:41,r:41,h:4.8},{x:116,z:-94,r:31,h:3.8}];
 function terrainY(x,z){let y=-2.85;for(const island of islands){const d=Math.hypot(x-island.x,z-island.z)/island.r;if(d>1.08)continue;const rise=1-smooth(.68,1.04,d),h=island.h+Math.sin(x*.15+island.x)*Math.cos(z*.13+island.z)*.65+Math.sin((x+z)*.27)*.18;y=Math.max(y,-2.85+rise*h);}return y;}
 function randomLandPoint(){for(let k=0;k<120;k++){const island=islands[Math.floor(rnd()*islands.length)],a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*island.r*.76,x=island.x+Math.cos(a)*r,z=island.z+Math.sin(a)*r;if(terrainY(x,z)>WATER_Y+.35)return{x,z};}return{x:0,z:0};}
 function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a))),light=.65+Math.max(0,n[1])*.38;for(const p of[a,b,c])out.push(p[0],p[1],p[2],color[0]*light,color[1]*light,color[2]*light);}
@@ -170,7 +170,7 @@ if(!target){msg("Удар не попал. Подойди ближе к звер
 function action(a){if(a==="axe")craftAxe();else if(a==="foundation"||a==="wall"||a==="fire")build(a);else if(a==="eat")eat();else if(a==="attack")attack();else if(a==="save")save();}
 document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(b.dataset.a)));
 function press(code){if(!pressed.has(code))return false;pressed.delete(code);return true;}
-function clampPlayer(oldX,oldZ){if(terrainY(player.x,player.z)<WATER_Y+.08){player.x=oldX;player.z=oldZ;}}
+function clampPlayer(){const r=Math.hypot(player.x,player.z);if(r>205){player.x*=205/r;player.z*=205/r;}}
 let worldClock=0,electricTick=0,powerInfo={generated:0,used:0,stored:0,daylight:1};
 function updateElectric(dt){worldClock+=dt;electricTick+=dt;if(electricTick<.35)return false;const step=electricTick;electricTick=0;const solarOutput=Math.max(0,Math.cos(worldClock*Math.PI*2/240))*14,items=structures.filter(isPower),seen=new Set();let totalGen=0,totalUse=0,totalStored=0,changed=false;
 for(const seed of items){if(seen.has(seed))continue;const group=[],queue=[seed];seen.add(seed);while(queue.length){const a=queue.pop();group.push(a);for(const b of items){if(seen.has(b))continue;if(Math.hypot(a.x-b.x,a.z-b.z)<=18){seen.add(b);queue.push(b);}}}
@@ -194,12 +194,12 @@ if(moving){const speed=m.type==="wolf"?2.8:m.type==="deer"?3.8:2.1;m.x+=vx*speed
 if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));m.attack=1.25;msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");}
 }
 if(changed)buildMobs();}
-function update(dt){const oldX=player.x,oldZ=player.z;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*4.5*dt;player.z-=Math.cos(player.yaw)*4.5*dt;}
-if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*4.5*dt;player.z+=Math.cos(player.yaw)*4.5*dt;}
-if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*4.5*dt;player.z-=Math.sin(player.yaw)*4.5*dt;}
-if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*4.5*dt;player.z+=Math.sin(player.yaw)*4.5*dt;}
-if(keys.has("ShiftLeft")||keys.has("ShiftRight")){const boost=2.1;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*boost*dt;player.z-=Math.cos(player.yaw)*boost*dt;}if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*boost*dt;player.z+=Math.cos(player.yaw)*boost*dt;}}
-clampPlayer(oldX,oldZ);
+function update(dt){const pace=terrainY(player.x,player.z)<WATER_Y+.08?2.25:4.5;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*pace*dt;player.z-=Math.cos(player.yaw)*pace*dt;}
+if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*pace*dt;player.z+=Math.cos(player.yaw)*pace*dt;}
+if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*pace*dt;player.z-=Math.sin(player.yaw)*pace*dt;}
+if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*pace*dt;player.z+=Math.sin(player.yaw)*pace*dt;}
+if(keys.has("ShiftLeft")||keys.has("ShiftRight")){const boost=terrainY(player.x,player.z)<WATER_Y+.08?1.0:2.1;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*boost*dt;player.z-=Math.cos(player.yaw)*boost*dt;}if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*boost*dt;player.z+=Math.cos(player.yaw)*boost*dt;}}
+clampPlayer();
 if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyB"))build("door");if(press("KeyV"))build("generator");if(press("KeyN"))build("solar");if(press("KeyM"))build("battery");if(press("KeyL"))build("lamp");if(press("KeyP"))build("pole");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
 attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);if(updateElectric(dt))buildWorld();
 survivalClock+=dt;if(survivalClock>10){survivalClock=0;player.hunger=Math.max(0,player.hunger-.65);player.thirst=Math.max(0,player.thirst-(weather==="storm"?1.5:.85));if(player.hunger===0||player.thirst===0)player.hp=Math.max(0,player.hp-1.2);}
@@ -209,7 +209,7 @@ if(supply&&supply.active){supply.ttl=(supply.ttl||75)-dt;if(supply.ttl<=0){suppl
 function updateMobsBuffer(){buildMobs();}
 function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
 const fog=weather==="storm"?[.12,.18,.23]:[.40,.61,.70];gl.uniform3fv(uFog,new Float32Array(fog));gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-const eye=[player.x,terrainY(player.x,player.z)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
+const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
