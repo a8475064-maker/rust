@@ -24,6 +24,37 @@ header{height:56px;flex:none;display:flex;align-items:center;justify-content:spa
 #bottom{flex:none;padding:8px 10px 9px;background:rgba(5,12,17,.97);border-top:1px solid var(--line);z-index:3}
 #hint{font-size:10px;color:#aebdc2;text-align:center;margin:0 0 7px;line-height:1.4}
 #bars{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+#hotbar{display:flex;gap:6px;justify-content:center;margin:0 auto 7px;flex-wrap:wrap}
+.hotSlot{width:58px;height:49px;position:relative;padding:4px;background:linear-gradient(145deg,#243944,#111f27);border:1px solid #61737a;border-radius:6px;text-align:center}
+.hotSlot.active{border:2px solid #e5b65b;box-shadow:0 0 12px #e5b65b55}
+.hotSlot .num{position:absolute;top:2px;left:4px;font-size:9px;color:#aab8bf}
+.hotSlot .ico{font-size:18px;display:block;margin-top:3px;line-height:20px}
+.hotSlot .qty{position:absolute;right:4px;bottom:2px;font-size:9px;color:#fff}
+#inventoryPanel{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,94%);max-height:calc(100% - 24px);overflow:auto;background:rgba(9,17,23,.97);border:1px solid #82939a;border-radius:12px;box-shadow:0 18px 65px #000b;padding:14px;display:none}
+#inventoryPanel.open{display:block}
+.invHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:900;letter-spacing:1px;gap:8px}
+.invHead small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:#9eafb5;margin-top:3px}
+.invTabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.invTabs button{flex:1;min-width:110px}
+.invTabs button.selected{border-color:var(--gold);background:#39402d}
+.invLayout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(210px,.7fr);gap:14px}
+.invGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.invSlot{min-height:70px;position:relative;padding:6px 3px;background:linear-gradient(145deg,#21343d,#101c23);border:1px solid #435860;border-radius:7px;color:#f5f5ee}
+.invSlot.selected{border:2px solid var(--gold);background:#3a3829}
+.invSlot.empty{opacity:.42;border-style:dashed}
+.invSlot .ico{font-size:22px;display:block;line-height:27px}
+.invSlot .name{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.invSlot .count{position:absolute;right:5px;top:3px;font-size:10px;color:#fff}
+.invSide{background:#111e25;border:1px solid #344850;border-radius:9px;padding:10px;min-height:170px}
+.invSide h3{margin:0 0 8px;font-size:14px}
+.invSide p{font-size:11px;line-height:1.55;color:#b9c6c9}
+.invAction{width:100%;margin-top:7px;text-align:left}
+.recipe{border:1px solid #384e57;background:#15242b;border-radius:8px;padding:9px;margin:6px 0}
+.recipe strong{font-size:12px}.recipe p{margin:4px 0;font-size:10px;color:#abb9bd}
+.recipe button{width:100%;margin-top:5px}
+.recipe button:disabled,.invAction:disabled{opacity:.35;cursor:not-allowed}
+.benchBadge{font-size:10px;color:#e5b65b;margin:4px 0 8px}
+@media(max-width:620px){#inventoryPanel{padding:9px;width:97%}.invLayout{grid-template-columns:1fr}.invGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.invSide{min-height:unset}.invSlot{min-height:62px}.hotSlot{width:48px;height:44px}}
 button{color:#f4f4ef;background:#182932;border:1px solid #53656c;border-radius:7px;padding:7px 10px;font-weight:700;font-size:11px;cursor:pointer}
 button:hover{background:#29424a;border-color:var(--gold)}button:active{transform:translateY(1px)}
 @media(max-width:720px){header{height:48px;padding:0 9px}.brand{font-size:13px}.sub{display:none}#status{font-size:9px}.playerTag{font-size:10px;min-width:145px;padding:6px 8px}#eventTag{font-size:9px;padding:6px 8px}#bottom{padding:6px}button{padding:6px 8px;font-size:10px}#hint{font-size:9px}}
@@ -37,8 +68,16 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 <div class="playerTag" id="playerTag">ИГРОК<br>Загрузка…</div>
 <div id="eventTag">СОБЫТИЕ<br>Разведка острова</div>
 <div class="vignette"></div><div class="cross"></div><div id="feed"></div>
+<div id="inventoryPanel">
+ <div class="invHead"><div>ИНВЕНТАРЬ <small id="invSelection">Выбери предмет, чтобы назначить его на быстрый слот</small></div><button id="invClose">ЗАКРЫТЬ ✕</button></div>
+ <div class="invTabs"><button data-invtab="items" class="selected">ПРЕДМЕТЫ</button><button data-invtab="craft">КРАФТ</button><button data-invtab="benches">ВЕРСТАКИ</button></div>
+ <div id="invItems" class="invLayout"><div><div id="invGrid" class="invGrid"></div></div><div class="invSide"><h3 id="itemTitle">Выбери предмет</h3><div id="itemDetails"><p>Предметы показаны отдельными ячейками. Нажми предмет, затем быстрый слот, чтобы назначить его.</p></div><button id="assignHot" class="invAction" disabled>Назначить в выбранный слот</button></div></div>
+ <div id="invCraft" style="display:none"><div class="benchBadge" id="craftTier"></div><div id="recipeList"></div></div>
+ <div id="invBenches" style="display:none"><div class="benchBadge" id="benchStatus"></div><div id="benchList"></div></div>
+</div>
 </div>
 <div id="bottom">
+<div id="hotbar"></div>
 <p id="hint">WASD — движение/плавание · Shift — бег · зажми ЛКМ и веди мышь — обзор · E — добыча/ящик · F/Space — удар · C — топор · G/H/J — фундамент/стена/костёр · B — дверь · V — генератор · N — солнечная панель · M — аккумулятор · L — лампа · P — опора · R — еда</p>
 <div id="bars">
 <button data-a="axe">Создать каменный топор (C)</button>
@@ -46,7 +85,7 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 <button data-a="wall">Стена (H)</button>
 <button data-a="fire">Костёр (J)</button><button data-a="door">Дверь (B)</button><button data-a="generator">Генератор (V)</button><button data-a="solar">Солнечная панель (N)</button><button data-a="battery">Аккумулятор (M)</button><button data-a="lamp">Лампа (L)</button><button data-a="pole">Опора (P)</button><button data-a="eat">Поесть (R)</button>
 <button data-a="attack">Ударить (F)</button>
-<button data-a="save">Сохранить</button>
+<button data-a="save">Сохранить</button><button data-a="inventory">Инвентарь (Tab)</button>
 </div>
 </div>
 </div>
@@ -90,7 +129,7 @@ function lookAt(eye,center,up){const z=norm(sub(eye,center)),x=norm(cross(up,z))
 function multiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=0;for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
 let seed=48712;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function buildTerrain(){const out=[],steps=220,extent=190,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(terrainY(cx,cz)<WATER_Y-.45)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],cc=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],shade=.85+Math.sin(ix*12.3+iz*8.1)*.045;quad(out,a,b,cc,d,[.18*shade,.34*shade,.16*shade]);}terrainCount=upload(terrainBuffer,out,false);const water=[];quad(water,[-220,WATER_Y,-220],[220,WATER_Y,-220],[220,WATER_Y,220],[-220,WATER_Y,220],[.025,.18,.27]);waterCount=upload(waterBuffer,water,false);}
-const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0,copper:0,iron:0,sulfur:0,silver:0,coal:0},axe:false};
+const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0,copper:0,iron:0,sulfur:0,silver:0,coal:0},axe:false,tools:{pickaxe:false,metalAxe:false,metalPickaxe:false,spear:false,steelAxe:false,steelPickaxe:false}};
 const nodes=[],structures=[],decor=[],mobs=[];
 function initNodes(){nodes.length=0;let id=0;const trees=["pine","oak","birch","redwood"];for(let i=0;i<94;i++){const p=randomLandPoint();nodes.push({id:id++,type:"tree",species:trees[Math.floor(rnd()*trees.length)],x:p.x,z:p.z,hp:3});}
 for(let i=0;i<36;i++){const p=randomLandPoint();nodes.push({id:id++,type:"rock",x:p.x,z:p.z,hp:3});}
@@ -126,7 +165,8 @@ if(s.type==="generator"){orientedBox(out,s.x,y+.45,s.z,1.25,.9,1.05,[.25,.29,.3]
 if(s.type==="solar"){orientedBox(out,s.x,y+1.05,s.z,2.6,.12,1.7,s.powered?[.18,.42,.72]:[.10,.23,.39],yaw);for(let k=-1;k<=1;k++)orientedBox(out,s.x+Math.cos(yaw)*k*.82,y+.99,s.z-Math.sin(yaw)*k*.82,.025,.13,1.68,[.52,.68,.78],yaw);orientedBox(out,s.x,y+.48,s.z,.12,.95,.12,[.38,.38,.35],yaw);}
 if(s.type==="battery"){orientedBox(out,s.x,y+.52,s.z,1.05,1.04,1.05,[.25,.34,.38],yaw);orientedBox(out,s.x-.25,y+1.08,s.z,.18,.12,.18,[.8,.22,.12],yaw);orientedBox(out,s.x+.25,y+1.08,s.z,.18,.12,.18,[.18,.3,.85],yaw);}
 if(s.type==="lamp"){cylinder(out,s.x,y,s.z,.09,2.3,[.3,.31,.29],7);cone(out,s.x,y+2.3,s.z,.3,.3,s.powered?[1,.83,.32]:[.28,.3,.29],8);}
-if(s.type==="pole"){cylinder(out,s.x,y,s.z,.12,2.9,[.38,.24,.13],6);orientedBox(out,s.x,y+2.9,s.z,.85,.1,.1,[.38,.28,.15],yaw);}}
+if(s.type==="pole"){cylinder(out,s.x,y,s.z,.12,2.9,[.38,.24,.13],6);orientedBox(out,s.x,y+2.9,s.z,.85,.1,.1,[.38,.28,.15],yaw);}
+if(s.type==="bench1"||s.type==="bench2"||s.type==="bench3"){const w=s.type==="bench1"?1.8:s.type==="bench2"?2.2:2.5,col=s.type==="bench1"?[.43,.28,.16]:s.type==="bench2"?[.35,.38,.4]:[.24,.32,.36];orientedBox(out,s.x,y+.92,s.z,w,.18,1.25,col,yaw);for(const dx of[-.72,.72])for(const dz of[-.48,.48])orientedBox(out,s.x+Math.cos(yaw)*dx+Math.sin(yaw)*dz,y+.43,s.z-Math.sin(yaw)*dx+Math.cos(yaw)*dz,.13,.9,.13,[.29,.2,.13],yaw);if(s.type!=="bench1"){orientedBox(out,s.x,y+1.12,s.z-.25,.72,.28,.45,[.18,.24,.28],yaw);cylinder(out,s.x+.48,y+1.1,s.z-.28,.13,.18,[.7,.45,.16],8);}}}
 const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)for(let j=i+1;j<powerItems.length;j++){const a=powerItems[i],b=powerItems[j];if(Math.hypot(a.x-b.x,a.z-b.z)<=18)cable(out,[a.x,terrainY(a.x,a.z)+2.5,a.z],[b.x,terrainY(b.x,b.z)+2.5,b.z],.045,[.08,.09,.08]);}
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
@@ -146,7 +186,7 @@ function msg(t){feed.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(
 function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
 function load(){try{const raw=localStorage.getItem("rustIslandSoloSave");if(!raw)return;const d=JSON.parse(raw);if(d.player)Object.assign(player,d.player);if(d.nodes){const map=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(map.has(n.id))n.hp=map.get(n.id);}if(Array.isArray(d.structures))structures.splice(0,structures.length,...d.structures);msg("Сохранённый остров загружен.");}catch(e){console.warn("Save:",e);}}
 load();buildTerrain();buildWorld();buildMobs();
-const keys=new Set(),pressed=new Set();window.addEventListener("keydown",e=>{if(["KeyW","KeyA","KeyS","KeyD","Space"].includes(e.code))e.preventDefault();if(!keys.has(e.code))pressed.add(e.code);keys.add(e.code);});
+const keys=new Set(),pressed=new Set();window.addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();toggleInventory();return;}if(e.code==="KeyI"){toggleInventory();return;}if(/^Digit[1-6]$/.test(e.code)){activeHotbar=Number(e.code.slice(5))-1;renderHotbar();return;}if(e.code==="Escape"&&inventoryOpen){toggleInventory(false);return;}if(inventoryOpen)return;if(["KeyW","KeyA","KeyS","KeyD","Space"].includes(e.code))e.preventDefault();if(!keys.has(e.code))pressed.add(e.code);keys.add(e.code);});
 window.addEventListener("keyup",e=>{keys.delete(e.code);});
 let dragging=false,lastX=0,lastY=0;
 canvas.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add("dragging");try{canvas.setPointerCapture(e.pointerId);}catch(err){};});
@@ -156,18 +196,67 @@ canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointerca
 function nearestNode(){const eyeY=terrainY(player.x,player.z)+1.55,fx=Math.sin(player.yaw)*Math.cos(player.pitch),fy=Math.sin(player.pitch),fz=-Math.cos(player.yaw)*Math.cos(player.pitch);let best=null,bestD=4.5;for(const n of nodes){if(n.hp<=0)continue;const tx=n.x-player.x,tz=n.z-player.z,ty=terrainY(n.x,n.z)+.9-eyeY,d=Math.hypot(tx,ty,tz);if(d>bestD)continue;const dp=(tx*fx+ty*fy+tz*fz)/(d||1);if(dp>.68){best=n;bestD=d;}}return best;}
 function interact(){if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;player.inv.copper+=5;buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса и +5 меди.");save();return;}
 const n=nearestNode();if(!n){msg("Подойди к дереву, камню или рудной жиле и посмотри на неё.");return;}const gain=player.axe?2:1;
-if(n.type==="tree"){player.inv.wood+=gain;n.hp-=player.axe?2:1;msg("Получено дерева: +"+gain);}
-else if(n.type==="rock"){player.inv.stone+=gain;n.hp-=1;msg("Получено камня: +"+gain);}
-else if(n.type==="ore"){player.inv[n.ore]=(player.inv[n.ore]||0)+gain;n.hp-=1;msg("Добыта руда "+n.ore+": +"+gain);}
+if(n.type==="tree"){const amount=player.tools.steelAxe?5:player.tools.metalAxe?4:player.axe?2:1;player.inv.wood+=amount;n.hp-=player.tools.steelAxe?3:player.tools.metalAxe?3:player.axe?2:1;msg("Получено дерева: +"+amount);}
+else if(n.type==="rock"){const amount=player.tools.steelPickaxe?5:player.tools.metalPickaxe?4:player.tools.pickaxe?2:gain;player.inv.stone+=amount;n.hp-=player.tools.steelPickaxe?3:player.tools.metalPickaxe?2:1;msg("Получено камня: +"+amount);}
+else if(n.type==="ore"){const amount=player.tools.steelPickaxe?5:player.tools.metalPickaxe?4:player.tools.pickaxe?2:gain;player.inv[n.ore]=(player.inv[n.ore]||0)+amount;n.hp-=player.tools.steelPickaxe?3:player.tools.metalPickaxe?2:1;msg("Добыта руда "+n.ore+": +"+amount);}
 else{player.inv.berries+=3;n.hp=0;msg("Собрано ягод: +3");}
 if(n.hp<=0)buildWorld();save();}
-function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();}
-function build(type){const costs={foundation:{wood:20,stone:0},wall:{wood:12,stone:0},door:{wood:14,iron:3},fire:{wood:8,stone:5},generator:{wood:15,iron:12,copper:8,sulfur:4},solar:{wood:8,iron:8,copper:6},battery:{wood:5,iron:8,copper:12},lamp:{wood:2,copper:4},pole:{wood:4,copper:2}};const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)<cost[k]){msg("Не хватает ресурсов: "+Object.entries(cost).filter(([r,n])=>(player.inv[r]||0)<n).map(([r,n])=>r+" "+n).join(", "));return;}const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z-Math.cos(player.yaw)*5)/3)*3;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();}
+function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();if(typeof renderInventory==="function")renderInventory();}
+function nearbyBenchTier(){let tier=0;for(const s of structures){const t=s.type==="bench3"?3:s.type==="bench2"?2:s.type==="bench1"?1:0;if(t&&Math.hypot(player.x-s.x,player.z-s.z)<=9)tier=Math.max(tier,t);}return tier;}
+function build(type){const costs={foundation:{wood:20,stone:0},wall:{wood:12,stone:0},door:{wood:14,iron:3},fire:{wood:8,stone:5},bench1:{wood:40,stone:20},bench2:{wood:80,stone:40,iron:20,copper:10},bench3:{wood:120,stone:60,iron:40,silver:20,sulfur:20},generator:{wood:15,iron:12,copper:8,sulfur:4},solar:{wood:8,iron:8,copper:6},battery:{wood:5,iron:8,copper:12},lamp:{wood:2,copper:4},pole:{wood:4,copper:2}};
+const required={bench2:1,bench3:2,door:1,generator:2,solar:2,battery:2,lamp:2,pole:2};const need=required[type]||0;if(nearbyBenchTier()<need){msg("Для этой постройки нужен верстак "+need+" рядом.");return;}
+const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)<cost[k]){msg("Не хватает ресурсов: "+Object.entries(cost).filter(([r,n])=>(player.inv[r]||0)<n).map(([r,n])=>r+" "+n).join(", "));return;}
+const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z-Math.cos(player.yaw)*5)/3)*3;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}
+for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
 else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}save();}
 function attack(){if(attackCooldown>0)return;attackCooldown=.48;const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
-if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const damage=player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
-function action(a){if(a==="axe")craftAxe();else if(a==="foundation"||a==="wall"||a==="fire")build(a);else if(a==="eat")eat();else if(a==="attack")attack();else if(a==="save")save();}
+if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const damage=player.tools.spear?42:player.tools.steelAxe?46:player.tools.metalAxe?40:player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
+const itemMeta={
+wood:{name:"Дерево",icon:"🪵",desc:"Основной строительный материал."},stone:{name:"Камень",icon:"🪨",desc:"Используется для инструментов и построек."},copper:{name:"Медь",icon:"🟠",desc:"Проводящий металл для электрических устройств."},iron:{name:"Железо",icon:"⛓️",desc:"Металл для инструментов и оборудования."},sulfur:{name:"Сера",icon:"🟡",desc:"Сырьё для продвинутого производства."},silver:{name:"Серебро",icon:"⚪",desc:"Редкая руда для верстака третьего уровня."},coal:{name:"Уголь",icon:"⬛",desc:"Топливо и сырьё."},berries:{name:"Ягоды",icon:"🫐",desc:"Можно съесть клавишей R."},meat:{name:"Мясо",icon:"🥩",desc:"Восстанавливает сытость."},hide:{name:"Шкура",icon:"🟤",desc:"Материал для будущей экипировки."},stone_axe:{name:"Каменный топор",icon:"🪓",desc:"Ускоряет добычу дерева и усиливает удар."},pickaxe:{name:"Каменная кирка",icon:"⛏️",desc:"Ускоряет добычу камня и руды."},metal_axe:{name:"Железный топор",icon:"🪓",desc:"Продвинутый топор для быстрой рубки."},metal_pickaxe:{name:"Железная кирка",icon:"⛏️",desc:"Продвинутая кирка для добычи руды."},spear:{name:"Копьё",icon:"🔱",desc:"Увеличивает урон в ближнем бою."},steel_axe:{name:"Стальной топор",icon:"🪓",desc:"Инструмент третьего уровня."},steel_pickaxe:{name:"Стальная кирка",icon:"⛏️",desc:"Инструмент третьего уровня."}};
+const quickbar=["stone_axe","pickaxe","berries","meat","spear","wood"];let activeHotbar=0,selectedItem=null,inventoryOpen=false,inventoryTab="items";
+function itemCount(id){if(id==="stone_axe")return player.axe?1:0;if(id==="pickaxe")return player.tools.pickaxe?1:0;if(id==="metal_axe")return player.tools.metalAxe?1:0;if(id==="metal_pickaxe")return player.tools.metalPickaxe?1:0;if(id==="spear")return player.tools.spear?1:0;if(id==="steel_axe")return player.tools.steelAxe?1:0;if(id==="steel_pickaxe")return player.tools.steelPickaxe?1:0;return player.inv[id]||0;}
+function renderHotbar(){const el=document.getElementById("hotbar");el.innerHTML=quickbar.map((id,i)=>{const meta=itemMeta[id],n=itemCount(id);return '<button class="hotSlot '+(i===activeHotbar?'active':'')+'" data-hot="'+i+'"><span class="num">'+(i+1)+'</span><span class="ico">'+(n?meta.icon:"·")+'</span><span class="qty">'+(n||"")+'</span></button>';}).join("");el.querySelectorAll("[data-hot]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.hot);if(selectedItem){quickbar[i]=selectedItem;selectedItem=null;document.getElementById("invSelection").textContent="Предмет назначен на слот "+(i+1);renderInventory();}activeHotbar=i;renderHotbar();}));}
+function toggleInventory(force){inventoryOpen=typeof force==="boolean"?force:!inventoryOpen;document.getElementById("inventoryPanel").classList.toggle("open",inventoryOpen);if(inventoryOpen){renderInventory();renderHotbar();}}
+function setInventoryTab(tab){inventoryTab=tab;document.querySelectorAll("[data-invtab]").forEach(b=>b.classList.toggle("selected",b.dataset.invtab===tab));document.getElementById("invItems").style.display=tab==="items"?"grid":"none";document.getElementById("invCraft").style.display=tab==="craft"?"block":"none";document.getElementById("invBenches").style.display=tab==="benches"?"block":"none";renderInventory();}
+const recipes=[
+{id:"pickaxe",name:"Каменная кирка",icon:"⛏️",tier:0,cost:{wood:10,stone:12},kind:"tool",desc:"Начальный инструмент для добычи камня и руды."},
+{id:"spear",name:"Копьё",icon:"🔱",tier:1,cost:{wood:14,stone:8,iron:2},kind:"tool",desc:"Оружие ближнего боя с повышенным уроном."},
+{id:"metal_axe",name:"Железный топор",icon:"🪓",tier:1,cost:{wood:10,iron:8,copper:2},kind:"tool",desc:"Быстрее добывает дерево."},
+{id:"bench2",name:"Верстак II",icon:"🛠️",tier:1,cost:{wood:80,stone:40,iron:20,copper:10},kind:"building",desc:"Открывает электрическое оборудование и улучшенные инструменты."},
+{id:"metal_pickaxe",name:"Железная кирка",icon:"⛏️",tier:2,cost:{wood:10,iron:14,copper:6},kind:"tool",desc:"Быстрее добывает камень и все виды руды."},
+{id:"generator",name:"Генератор",icon:"⚙️",tier:2,cost:{wood:15,iron:12,copper:8,sulfur:4},kind:"building",desc:"Вырабатывает 24 единицы энергии."},
+{id:"solar",name:"Солнечная панель",icon:"☀️",tier:2,cost:{wood:8,iron:8,copper:6},kind:"building",desc:"Вырабатывает энергию в дневную часть цикла."},
+{id:"battery",name:"Аккумулятор",icon:"🔋",tier:2,cost:{wood:5,iron:8,copper:12},kind:"building",desc:"Хранит до 120 единиц энергии."},
+{id:"lamp",name:"Электрическая лампа",icon:"💡",tier:2,cost:{wood:2,copper:4},kind:"building",desc:"Потребляет 5 единиц энергии."},
+{id:"pole",name:"Опора кабеля",icon:"📡",tier:2,cost:{wood:4,copper:2},kind:"building",desc:"Помогает прокладывать электрическую сеть."},
+{id:"bench3",name:"Верстак III",icon:"🏭",tier:2,cost:{wood:120,stone:60,iron:40,silver:20,sulfur:20},kind:"building",desc:"Открывает наиболее продвинутые инструменты."},
+{id:"steel_axe",name:"Стальной топор",icon:"🪓",tier:3,cost:{wood:12,iron:24,silver:5},kind:"tool",desc:"Максимальная скорость рубки в текущем прототипе."},
+{id:"steel_pickaxe",name:"Стальная кирка",icon:"⛏️",tier:3,cost:{wood:12,iron:24,silver:8},kind:"tool",desc:"Максимальная скорость добычи руды."}
+];
+function formatCost(cost){return Object.entries(cost).map(([k,v])=>v+" "+(itemMeta[k]?.name||k)).join(" · ");}
+function canPay(cost){return Object.entries(cost).every(([k,v])=>(player.inv[k]||0)>=v);}
+function craftRecipe(id){const r=recipes.find(x=>x.id===id);if(!r)return;if(nearbyBenchTier()<r.tier){msg("Нужен верстак уровня "+r.tier+" рядом.");return;}if(!canPay(r.cost)){msg("Не хватает материалов: "+formatCost(r.cost));return;}if(r.kind==="building"){build(r.id);return;}for(const [k,v] of Object.entries(r.cost))player.inv[k]-=v;
+if(r.id==="pickaxe")player.tools.pickaxe=true;if(r.id==="spear")player.tools.spear=true;if(r.id==="metal_axe")player.tools.metalAxe=true;if(r.id==="metal_pickaxe")player.tools.metalPickaxe=true;if(r.id==="steel_axe")player.tools.steelAxe=true;if(r.id==="steel_pickaxe")player.tools.steelPickaxe=true;
+msg("Создано: "+r.name);save();renderInventory();}
+function renderInventory(){
+const grid=document.getElementById("invGrid");if(!grid)return;
+const ids=Object.keys(itemMeta).filter(id=>itemCount(id)>0);while(ids.length<24)ids.push("");
+grid.innerHTML=ids.slice(0,24).map(id=>{if(!id)return '<button class="invSlot empty" disabled><span class="ico">＋</span><span class="name">Пусто</span></button>';const m=itemMeta[id];return '<button class="invSlot '+(selectedItem===id?'selected':'')+'" data-item="'+id+'"><span class="count">'+itemCount(id)+'</span><span class="ico">'+m.icon+'</span><span class="name">'+m.name+'</span></button>';}).join("");
+grid.querySelectorAll("[data-item]").forEach(b=>b.addEventListener("click",()=>{selectedItem=b.dataset.item;const m=itemMeta[selectedItem];document.getElementById("itemTitle").textContent=m.name+" × "+itemCount(selectedItem);document.getElementById("itemDetails").innerHTML="<p>"+m.desc+"</p><p>Количество: <b>"+itemCount(selectedItem)+"</b></p><p>Выбери быстрый слот внизу, чтобы закрепить предмет.</p>";document.getElementById("invSelection").textContent="Выбран: "+m.name;document.getElementById("assignHot").disabled=false;renderInventory();}));
+const tier=nearbyBenchTier();document.getElementById("craftTier").textContent=tier?"Рядом верстак уровня "+tier+" · доступен крафт до этого уровня":"Рядом нет верстака · доступны только простые рецепты";
+document.getElementById("recipeList").innerHTML=recipes.map(r=>{const station=tier>=r.tier,owned=r.kind==="tool"&&itemCount(r.id)>0,can=station&&canPay(r.cost)&&!owned;return '<div class="recipe"><strong>'+r.icon+" "+r.name+'</strong><p>'+r.desc+'</p><p>Верстак: '+(r.tier===0?"не требуется":"уровень "+r.tier)+' · '+formatCost(r.cost)+'</p><button data-recipe="'+r.id+'" '+(!can?'disabled':'')+'>'+(owned?"Уже создано":!station?"Нужен верстак "+r.tier:!canPay(r.cost)?"Не хватает ресурсов":r.kind==="building"?"Построить":"Создать")+'</button></div>';}).join("");
+document.getElementById("recipeList").querySelectorAll("[data-recipe]").forEach(b=>b.addEventListener("click",()=>craftRecipe(b.dataset.recipe)));
+document.getElementById("benchStatus").textContent=tier?"Рядом с тобой верстак уровня "+tier+". Верстаки более высокого уровня открывают новые рецепты.":"Ты не рядом с верстаком. Сначала поставь верстак I.";
+const benchDefs=[{id:"bench1",name:"Верстак I",desc:"Первый стол для базовых инструментов и оружия.",cost:{wood:40,stone:20},need:0},{id:"bench2",name:"Верстак II",desc:"Открывает электрические устройства и металлические инструменты.",cost:{wood:80,stone:40,iron:20,copper:10},need:1},{id:"bench3",name:"Верстак III",desc:"Высший уровень производства и стальные инструменты.",cost:{wood:120,stone:60,iron:40,silver:20,sulfur:20},need:2}];
+document.getElementById("benchList").innerHTML=benchDefs.map(b=>{const count=structures.filter(s=>s.type===b.id).length,can=nearbyBenchTier()>=b.need&&canPay(b.cost);return '<div class="recipe"><strong>🛠️ '+b.name+'</strong><p>'+b.desc+'</p><p>Стоимость: '+formatCost(b.cost)+' · требуется рядом верстак '+(b.need||"не нужен")+'</p><p>Построено в мире: '+count+'</p><button data-bench="'+b.id+'" '+(!can?'disabled':'')+'>Поставить '+b.name+'</button></div>';}).join("");
+document.getElementById("benchList").querySelectorAll("[data-bench]").forEach(b=>b.addEventListener("click",()=>build(b.dataset.bench)));
+renderHotbar();
+}
+document.querySelectorAll("[data-invtab]").forEach(b=>b.addEventListener("click",()=>setInventoryTab(b.dataset.invtab)));
+document.getElementById("invClose").addEventListener("click",()=>toggleInventory(false));
+document.getElementById("assignHot").addEventListener("click",()=>{if(!selectedItem)return;quickbar[activeHotbar]=selectedItem;document.getElementById("invSelection").textContent="Назначено на быстрый слот "+(activeHotbar+1);selectedItem=null;renderInventory();});
+function action(a){if(a==="axe")craftAxe();else if(["foundation","wall","fire","door","generator","solar","battery","lamp","pole","bench1","bench2","bench3"].includes(a))build(a);else if(a==="eat")eat();else if(a==="attack")attack();else if(a==="save")save();else if(a==="inventory")toggleInventory();}
 document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(b.dataset.a)));
 function press(code){if(!pressed.has(code))return false;pressed.delete(code);return true;}
 function clampPlayer(){const r=Math.hypot(player.x,player.z);if(r>205){player.x*=205/r;player.z*=205/r;}}
@@ -194,7 +283,7 @@ if(moving){const speed=m.type==="wolf"?2.8:m.type==="deer"?3.8:2.1;m.x+=vx*speed
 if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));m.attack=1.25;msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");}
 }
 if(changed)buildMobs();}
-function update(dt){const pace=terrainY(player.x,player.z)<WATER_Y+.08?2.25:4.5;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*pace*dt;player.z-=Math.cos(player.yaw)*pace*dt;}
+function update(dt){if(inventoryOpen)return;const pace=terrainY(player.x,player.z)<WATER_Y+.08?2.25:4.5;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*pace*dt;player.z-=Math.cos(player.yaw)*pace*dt;}
 if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*pace*dt;player.z+=Math.cos(player.yaw)*pace*dt;}
 if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*pace*dt;player.z-=Math.sin(player.yaw)*pace*dt;}
 if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*pace*dt;player.z+=Math.sin(player.yaw)*pace*dt;}
@@ -219,7 +308,7 @@ function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now
 requestAnimationFrame(frame);setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
-statusEl.textContent="Остров загружен · одиночный режим";msg("Ты один в архипелаге. Исследуй острова, добывай руды, строй базу и подключай электричество.");
+statusEl.textContent="Остров загружен · одиночный режим";renderHotbar();msg("Ты один в архипелаге. Исследуй острова, добывай руды, строй базу и подключай электричество.");
 })();
 </script>
 </body>
