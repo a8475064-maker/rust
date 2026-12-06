@@ -31,7 +31,7 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 </head>
 <body>
 <div id="game">
-<header><div><div class="brand">RUST <span>ISLAND</span> / SURVIVAL</div><div class="sub">одиночное выживание · открытый остров · события</div></div><div id="status">Загрузка острова…</div></header>
+<header><div><div class="brand">RUST <span>ISLAND</span> / SURVIVAL</div><div class="sub">одиночное выживание · архипелаг · строительство и электричество</div></div><div id="status">Загрузка острова…</div></header>
 <div id="views">
 <canvas id="gl" tabindex="0"></canvas>
 <div class="playerTag" id="playerTag">ИГРОК<br>Загрузка…</div>
@@ -39,13 +39,12 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 <div class="vignette"></div><div class="cross"></div><div id="feed"></div>
 </div>
 <div id="bottom">
-<p id="hint">WASD — движение · зажми ЛКМ и веди мышь по окну — обзор · Shift — бег · E — сбор/ящик · F или Space — удар · C — каменный топор · G/H/J — постройки · R — еда</p>
+<p id="hint">WASD — движение · зажми ЛКМ и веди мышь — обзор · Shift — бег · E — добыча/ящик · F/Space — удар · C — топор · G/H/J — фундамент/стена/костёр · B — дверь · V — генератор · N — солнечная панель · M — аккумулятор · L — лампа · P — опора · R — еда</p>
 <div id="bars">
 <button data-a="axe">Создать каменный топор (C)</button>
 <button data-a="foundation">Фундамент (G)</button>
 <button data-a="wall">Стена (H)</button>
-<button data-a="fire">Костёр (J)</button>
-<button data-a="eat">Поесть (R)</button>
+<button data-a="fire">Костёр (J)</button><button data-a="door">Дверь (B)</button><button data-a="generator">Генератор (V)</button><button data-a="solar">Солнечная панель (N)</button><button data-a="battery">Аккумулятор (M)</button><button data-a="lamp">Лампа (L)</button><button data-a="pole">Опора (P)</button><button data-a="eat">Поесть (R)</button>
 <button data-a="attack">Ударить (F)</button>
 <button data-a="save">Сохранить</button>
 </div>
@@ -72,7 +71,10 @@ function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
 function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);}
-function terrainY(x,z){const d=Math.hypot(x,z)/72,rise=1-smooth(.53,1.02,d);return-2.3+rise*5.2+Math.sin(x*.17)*Math.cos(z*.13)*.38*rise+Math.sin(z*.31+x*.08)*.16*rise;}
+const WATER_Y=-2.25;
+const islands=[{x:0,z:0,r:57,h:5.2},{x:84,z:18,r:39,h:4.7},{x:-78,z:-53,r:35,h:4.3},{x:-15,z:111,r:32,h:3.9},{x:-132,z:41,r:41,h:4.8},{x:116,z:-94,r:31,h:3.8}];
+function terrainY(x,z){let y=-2.85;for(const island of islands){const d=Math.hypot(x-island.x,z-island.z)/island.r;if(d>1.08)continue;const rise=1-smooth(.68,1.04,d),h=island.h+Math.sin(x*.15+island.x)*Math.cos(z*.13+island.z)*.65+Math.sin((x+z)*.27)*.18;y=Math.max(y,-2.85+rise*h);}return y;}
+function randomLandPoint(){for(let k=0;k<120;k++){const island=islands[Math.floor(rnd()*islands.length)],a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*island.r*.76,x=island.x+Math.cos(a)*r,z=island.z+Math.sin(a)*r;if(terrainY(x,z)>WATER_Y+.35)return{x,z};}return{x:0,z:0};}
 function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a))),light=.65+Math.max(0,n[1])*.38;for(const p of[a,b,c])out.push(p[0],p[1],p[2],color[0]*light,color[1]*light,color[2]*light);}
 function quad(out,a,b,c,d,color){tri(out,a,b,c,color);tri(out,a,c,d,color);}
 function box(out,x,y,z,sx,sy,sz,color){const x0=x-sx/2,x1=x+sx/2,y0=y-sy/2,y1=y+sy/2,z0=z-sz/2,z1=z+sz/2;
@@ -87,29 +89,45 @@ function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near
 function lookAt(eye,center,up){const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
 function multiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=0;for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
 let seed=48712;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-function buildTerrain(){const out=[],steps=116,extent=78,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(Math.hypot(cx,cz)>75)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],c=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],shade=.86+Math.sin(ix*12.3+iz*8.1)*.035;quad(out,a,b,c,d,[.18*shade,.34*shade,.16*shade]);}
-terrainCount=upload(terrainBuffer,out,false);
-const water=[];quad(water,[-150,-2.26,-150],[150,-2.26,-150],[150,-2.26,150],[-150,-2.26,150],[.035,.22,.29]);waterCount=upload(waterBuffer,water,false);}
-const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0},axe:false};
+function buildTerrain(){const out=[],steps=220,extent=190,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(terrainY(cx,cz)<WATER_Y-.45)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],cc=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],shade=.85+Math.sin(ix*12.3+iz*8.1)*.045;quad(out,a,b,cc,d,[.18*shade,.34*shade,.16*shade]);}terrainCount=upload(terrainBuffer,out,false);const water=[];quad(water,[-220,WATER_Y,-220],[220,WATER_Y,-220],[220,WATER_Y,220],[-220,WATER_Y,220],[.025,.18,.27]);waterCount=upload(waterBuffer,water,false);}
+const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0,copper:0,iron:0,sulfur:0,silver:0,coal:0},axe:false};
 const nodes=[],structures=[],decor=[],mobs=[];
-function initNodes(){nodes.length=0;let id=0;for(let i=0;i<40;i++){const a=rnd()*Math.PI*2,r=12+Math.sqrt(rnd())*52,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"tree",x,z,hp:3});}
-for(let i=0;i<28;i++){const a=rnd()*Math.PI*2,r=10+Math.sqrt(rnd())*55,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"rock",x,z,hp:3});}
-for(let i=0;i<19;i++){const a=rnd()*Math.PI*2,r=9+Math.sqrt(rnd())*54,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>64)continue;nodes.push({id:id++,type:"bush",x,z,hp:1});}}
-function initDecor(){decor.length=0;for(let i=0;i<240;i++){const a=rnd()*Math.PI*2,r=5+Math.sqrt(rnd())*67,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>68)continue;decor.push({type:rnd()<.16?"flower":"grass",x,z,size:.5+rnd()*.8});}
-for(let i=0;i<24;i++){const a=rnd()*Math.PI*2,r=12+Math.sqrt(rnd())*50;decor.push({type:"log",x:Math.cos(a)*r,z:Math.sin(a)*r,size:.8+rnd()});}}
-function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const a=rnd()*Math.PI*2,r=20+rnd()*34;mobs.push({id:i,type:types[i],x:Math.cos(a)*r,z:Math.sin(a)*r,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:rnd()*2,wander:rnd()*Math.PI*2,attack:0,alive:true});}}
+function initNodes(){nodes.length=0;let id=0;const trees=["pine","oak","birch","redwood"];for(let i=0;i<94;i++){const p=randomLandPoint();nodes.push({id:id++,type:"tree",species:trees[Math.floor(rnd()*trees.length)],x:p.x,z:p.z,hp:3});}
+for(let i=0;i<36;i++){const p=randomLandPoint();nodes.push({id:id++,type:"rock",x:p.x,z:p.z,hp:3});}
+const ores=["copper","iron","sulfur","silver","coal"];for(let i=0;i<48;i++){const p=randomLandPoint();nodes.push({id:id++,type:"ore",ore:ores[Math.floor(rnd()*ores.length)],x:p.x,z:p.z,hp:3});}
+for(let i=0;i<26;i++){const p=randomLandPoint();nodes.push({id:id++,type:"bush",x:p.x,z:p.z,hp:1});}}
+function initDecor(){decor.length=0;for(let i=0;i<380;i++){const p=randomLandPoint();decor.push({type:rnd()<.18?"flower":"grass",x:p.x,z:p.z,size:.5+rnd()*.8});}
+for(let i=0;i<40;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
+function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:rnd()*2,wander:rnd()*Math.PI*2,attack:0,alive:true});}}
 initNodes();initDecor();initMobs();
 let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0;
+const powerTypes=["generator","solar","battery","lamp","pole"];
+function isPower(s){return powerTypes.includes(s.type);}
+function orientedBox(out,x,y,z,sx,sy,sz,color,yaw){const tmp=[];box(tmp,0,0,0,sx,sy,sz,color);transformed(out,tmp,{x,y,z,yaw:yaw||0});}
+function cable(out,a,b,r,color){const dir=norm(sub(b,a)),ref=Math.abs(dir[1])<.9?[0,1,0]:[1,0,0],side=norm(cross(dir,ref)),up=norm(cross(side,dir));const point=(p,ss,uu)=>[p[0]+side[0]*ss*r+up[0]*uu*r,p[1]+side[1]*ss*r+up[1]*uu*r,p[2]+side[2]*ss*r+up[2]*uu*r];const a0=point(a,1,1),a1=point(a,-1,1),a2=point(a,-1,-1),a3=point(a,1,-1),b0=point(b,1,1),b1=point(b,-1,1),b2=point(b,-1,-1),b3=point(b,1,-1);quad(out,a0,a1,b1,b0,color);quad(out,a1,a2,b2,b1,color);quad(out,a2,a3,b3,b2,color);quad(out,a3,a0,b0,b3,color);}
 function buildWorld(){const out=[];
-for(const n of nodes){if(n.hp<=0)continue;const y=terrainY(n.x,n.z);if(n.type==="tree"){cylinder(out,n.x,y,n.z,.26,2.8,[.34,.19,.09],7);cone(out,n.x,y+1.25,n.z,1.55,2.8,[.10,.28,.12],8);cone(out,n.x,y+2.7,n.z,1.1,2.0,[.15,.36,.15],8);}
+for(const n of nodes){if(n.hp<=0)continue;const y=terrainY(n.x,n.z);
+if(n.type==="tree"){const sp=n.species||"pine",birch=sp==="birch",oak=sp==="oak",red=sp==="redwood";cylinder(out,n.x,y,n.z,red?.48:birch?.2:.29,red?4.1:2.9,birch?[.78,.76,.62]:[.34,.19,.09],7);
+if(oak){cone(out,n.x-.6,y+1.1,n.z,.98,2.1,[.16,.35,.13],8);cone(out,n.x+.55,y+1.25,n.z+.25,1.12,2.0,[.18,.39,.14],8);cone(out,n.x,y+1.8,n.z-.35,1.05,2.1,[.14,.32,.11],8);}
+else if(red){cone(out,n.x,y+2.7,n.z,1.5,2.4,[.12,.34,.15],8);cone(out,n.x,y+3.4,n.z,1.12,2.5,[.16,.4,.17],8);}
+else{cone(out,n.x,y+1.2,n.z,1.35,2.7,birch?[.3,.46,.25]:[.11,.29,.12],8);cone(out,n.x,y+2.2,n.z,.95,2.2,birch?[.34,.5,.28]:[.16,.37,.14],8);}}
 else if(n.type==="rock"){const r=.65+(n.id%4)*.16;box(out,n.x,y+.38,n.z,r*1.55,.76,r*1.3,[.39,.42,.43]);cone(out,n.x,y+.64,n.z,r*.9,.53,[.48,.5,.5],7);}
+else if(n.type==="ore"){const colors={copper:[.75,.31,.13],iron:[.48,.54,.59],sulfur:[.88,.72,.17],silver:[.76,.83,.88],coal:[.12,.14,.16]};const col=colors[n.ore]||[.5,.5,.5],r=.62+(n.id%3)*.14;box(out,n.x,y+.32,n.z,r*1.6,.64,r*1.35,[.29,.31,.3]);cone(out,n.x-.18,y+.52,n.z,r*.62,.85,col,6);cone(out,n.x+.24,y+.44,n.z+.16,r*.42,.65,col,6);}
 else{box(out,n.x,y+.3,n.z,.95,.56,.82,[.18,.36,.15]);cone(out,n.x,y+.43,n.z,.57,.72,[.25,.48,.19],7);}}
 for(const d of decor){const y=terrainY(d.x,d.z);if(d.type==="grass"){for(let k=0;k<3;k++){const a=k*2.1;tri(out,[d.x,y,d.z],[d.x+Math.cos(a)*.12,y+d.size*.65,d.z+Math.sin(a)*.12],[d.x+Math.cos(a+1.4)*.12,y+d.size*.65,d.z+Math.sin(a+1.4)*.12],[.19,.39,.14]);}}
 else if(d.type==="flower"){cylinder(out,d.x,y,d.z,.035,d.size*.65,[.16,.35,.12],4);cone(out,d.x,y+d.size*.55,d.z,.14,.12,[.85,.64,.22],6);}
 else{cylinder(out,d.x,y,d.z,.18,d.size,[.34,.21,.12],6);}}
-for(const s of structures){const y=terrainY(s.x,s.z);if(s.type==="foundation")box(out,s.x,y+.22,s.z,3.2,.42,3.2,[.48,.32,.18]);
-if(s.type==="wall"){box(out,s.x,y+1.25,s.z,3,2.5,.24,[.43,.28,.16]);for(let k=-1;k<=1;k++)box(out,s.x+k*.85,y+2.58,s.z,.13,.18,.28,[.3,.19,.11]);}
-if(s.type==="fire"){for(let i=0;i<4;i++){const a=i*Math.PI/2;box(out,s.x+Math.cos(a)*.25,y+.13,s.z+Math.sin(a)*.25,.95,.18,.18,[.31,.18,.1]);}cone(out,s.x,y+.18,s.z,.32,.95,[.95,.36,.06],6);}}
+for(const s of structures){const y=terrainY(s.x,s.z),yaw=s.yaw||0;
+if(s.type==="foundation")orientedBox(out,s.x,y+.22,s.z,3.2,.42,3.2,[.48,.32,.18],yaw);
+if(s.type==="wall"){orientedBox(out,s.x,y+1.25,s.z,3,2.5,.24,[.43,.28,.16],yaw);for(let k=-1;k<=1;k++){const xx=s.x+Math.cos(yaw)*k*.85,zz=s.z-Math.sin(yaw)*k*.85;orientedBox(out,xx,y+2.58,zz,.13,.18,.28,[.3,.19,.11],yaw);}}
+if(s.type==="door"){orientedBox(out,s.x-Math.cos(yaw)*.95,y+1.2,s.z+Math.sin(yaw)*.95,.22,2.4,.24,[.42,.27,.15],yaw);orientedBox(out,s.x+Math.cos(yaw)*.95,y+1.2,s.z-Math.sin(yaw)*.95,.22,2.4,.24,[.42,.27,.15],yaw);orientedBox(out,s.x,y+2.35,s.z,2.1,.22,.24,[.42,.27,.15],yaw);orientedBox(out,s.x,y+1.05,s.z,1.72,2.05,.14,[.34,.21,.12],yaw);}
+if(s.type==="fire"){for(let i=0;i<4;i++){const a=i*Math.PI/2;box(out,s.x+Math.cos(a)*.25,y+.13,s.z+Math.sin(a)*.25,.95,.18,.18,[.31,.18,.1]);}cone(out,s.x,y+.18,s.z,.32,.95,[.95,.36,.06],6);}
+if(s.type==="generator"){orientedBox(out,s.x,y+.45,s.z,1.25,.9,1.05,[.25,.29,.3],yaw);orientedBox(out,s.x,y+.98,s.z,.82,.18,.75,[.62,.49,.22],yaw);cylinder(out,s.x,y+.55,s.z+.56,.22,.12,[.12,.14,.15],8);}
+if(s.type==="solar"){orientedBox(out,s.x,y+1.05,s.z,2.6,.12,1.7,s.powered?[.18,.42,.72]:[.10,.23,.39],yaw);for(let k=-1;k<=1;k++)orientedBox(out,s.x+Math.cos(yaw)*k*.82,y+.99,s.z-Math.sin(yaw)*k*.82,.025,.13,1.68,[.52,.68,.78],yaw);orientedBox(out,s.x,y+.48,s.z,.12,.95,.12,[.38,.38,.35],yaw);}
+if(s.type==="battery"){orientedBox(out,s.x,y+.52,s.z,1.05,1.04,1.05,[.25,.34,.38],yaw);orientedBox(out,s.x-.25,y+1.08,s.z,.18,.12,.18,[.8,.22,.12],yaw);orientedBox(out,s.x+.25,y+1.08,s.z,.18,.12,.18,[.18,.3,.85],yaw);}
+if(s.type==="lamp"){cylinder(out,s.x,y,s.z,.09,2.3,[.3,.31,.29],7);cone(out,s.x,y+2.3,s.z,.3,.3,s.powered?[1,.83,.32]:[.28,.3,.29],8);}
+if(s.type==="pole"){cylinder(out,s.x,y,s.z,.12,2.9,[.38,.24,.13],6);orientedBox(out,s.x,y+2.9,s.z,.85,.1,.1,[.38,.28,.15],yaw);}}
+const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)for(let j=i+1;j<powerItems.length;j++){const a=powerItems[i],b=powerItems[j];if(Math.hypot(a.x-b.x,a.z-b.z)<=18)cable(out,[a.x,terrainY(a.x,a.z)+2.5,a.z],[b.x,terrainY(b.x,b.z)+2.5,b.z],.045,[.08,.09,.08]);}
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
 function transformed(out,tmp,m){const c=Math.cos(m.yaw),s=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=6){const x=tmp[i],z=tmp[i+2];out.push(m.x+x*c+z*s,m.y+tmp[i+1],m.z-x*s+z*c,tmp[i+3],tmp[i+4],tmp[i+5]);}}
@@ -136,14 +154,15 @@ canvas.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX
 function stopDrag(){dragging=false;canvas.classList.remove("dragging");}
 canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);canvas.addEventListener("lostpointercapture",stopDrag);
 function nearestNode(){const eyeY=terrainY(player.x,player.z)+1.55,fx=Math.sin(player.yaw)*Math.cos(player.pitch),fy=Math.sin(player.pitch),fz=-Math.cos(player.yaw)*Math.cos(player.pitch);let best=null,bestD=4.5;for(const n of nodes){if(n.hp<=0)continue;const tx=n.x-player.x,tz=n.z-player.z,ty=terrainY(n.x,n.z)+.9-eyeY,d=Math.hypot(tx,ty,tz);if(d>bestD)continue;const dp=(tx*fx+ty*fy+tz*fz)/(d||1);if(dp>.68){best=n;bestD=d;}}return best;}
-function interact(){if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса.");save();return;}
-const n=nearestNode();if(!n){msg("Подойди к дереву, камню или кусту и посмотри на него.");return;}const gain=player.axe?2:1;
+function interact(){if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;player.inv.copper+=5;buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса и +5 меди.");save();return;}
+const n=nearestNode();if(!n){msg("Подойди к дереву, камню или рудной жиле и посмотри на неё.");return;}const gain=player.axe?2:1;
 if(n.type==="tree"){player.inv.wood+=gain;n.hp-=player.axe?2:1;msg("Получено дерева: +"+gain);}
 else if(n.type==="rock"){player.inv.stone+=gain;n.hp-=1;msg("Получено камня: +"+gain);}
+else if(n.type==="ore"){player.inv[n.ore]=(player.inv[n.ore]||0)+gain;n.hp-=1;msg("Добыта руда "+n.ore+": +"+gain);}
 else{player.inv.berries+=3;n.hp=0;msg("Собрано ягод: +3");}
 if(n.hp<=0)buildWorld();save();}
 function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();}
-function build(type){const cost=type==="foundation"?{wood:20,stone:0}:type==="wall"?{wood:12,stone:0}:{wood:8,stone:5};if(player.inv.wood<cost.wood||player.inv.stone<cost.stone){msg("Не хватает ресурсов для постройки.");return;}const x=Math.round((player.x+Math.sin(player.yaw)*4)/2)*2,z=Math.round((player.z-Math.cos(player.yaw)*4)/2)*2;if(Math.hypot(x,z)>66){msg("Слишком близко к берегу для строительства.");return;}player.inv.wood-=cost.wood;player.inv.stone-=cost.stone;structures.push({type,x,z,yaw:player.yaw});buildWorld();msg("Построено: "+(type==="foundation"?"фундамент":type==="wall"?"стена":"костёр"));save();}
+function build(type){const costs={foundation:{wood:20,stone:0},wall:{wood:12,stone:0},door:{wood:14,iron:3},fire:{wood:8,stone:5},generator:{wood:15,iron:12,copper:8,sulfur:4},solar:{wood:8,iron:8,copper:6},battery:{wood:5,iron:8,copper:12},lamp:{wood:2,copper:4},pole:{wood:4,copper:2}};const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)<cost[k]){msg("Не хватает ресурсов: "+Object.entries(cost).filter(([r,n])=>(player.inv[r]||0)<n).map(([r,n])=>r+" "+n).join(", "));return;}const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z-Math.cos(player.yaw)*5)/3)*3;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
 else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}save();}
 function attack(){if(attackCooldown>0)return;attackCooldown=.48;const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
@@ -151,11 +170,19 @@ if(!target){msg("Удар не попал. Подойди ближе к звер
 function action(a){if(a==="axe")craftAxe();else if(a==="foundation"||a==="wall"||a==="fire")build(a);else if(a==="eat")eat();else if(a==="attack")attack();else if(a==="save")save();}
 document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(b.dataset.a)));
 function press(code){if(!pressed.has(code))return false;pressed.delete(code);return true;}
-function clampPlayer(){const r=Math.hypot(player.x,player.z);if(r>68){player.x*=68/r;player.z*=68/r;}}
-function randomEvent(){const pick=Math.floor(rnd()*4);if(pick===0){const a=rnd()*Math.PI*2,r=17+rnd()*12;supply={x:player.x+Math.cos(a)*r,z:player.z+Math.sin(a)*r,active:true};if(Math.hypot(supply.x,supply.z)>63){supply.x*=.8;supply.z*=.8;}eventName="Сброс снабжения";msg("СЛУЧАЙНОЕ СОБЫТИЕ: замечен ящик снабжения! Ищи метку в стороне от себя.");buildWorld();}
+function clampPlayer(oldX,oldZ){if(terrainY(player.x,player.z)<WATER_Y+.08){player.x=oldX;player.z=oldZ;}}
+let worldClock=0,electricTick=0,powerInfo={generated:0,used:0,stored:0,daylight:1};
+function updateElectric(dt){worldClock+=dt;electricTick+=dt;if(electricTick<.35)return false;const step=electricTick;electricTick=0;const solarOutput=Math.max(0,Math.cos(worldClock*Math.PI*2/240))*14,items=structures.filter(isPower),seen=new Set();let totalGen=0,totalUse=0,totalStored=0,changed=false;
+for(const seed of items){if(seen.has(seed))continue;const group=[],queue=[seed];seen.add(seed);while(queue.length){const a=queue.pop();group.push(a);for(const b of items){if(seen.has(b))continue;if(Math.hypot(a.x-b.x,a.z-b.z)<=18){seen.add(b);queue.push(b);}}}
+const generators=group.filter(s=>s.type==="generator"),solars=group.filter(s=>s.type==="solar"),batteries=group.filter(s=>s.type==="battery"),lamps=group.filter(s=>s.type==="lamp");let gen=generators.length*24+solars.length*solarOutput,stored=batteries.reduce((n,b)=>n+(b.charge||0),0),avail=gen+stored/Math.max(step,.01),use=0;
+for(const lamp of lamps){const on=avail>=5;if(lamp.powered!==on){lamp.powered=on;changed=true;}if(on){avail-=5;use+=5;}}
+const deficit=Math.max(0,use-gen)*step;if(deficit>0){let take=deficit;for(const b of batteries){const d=Math.min(b.charge||0,take);b.charge=(b.charge||0)-d;take-=d;if(take<=0)break;}}else{let extra=(gen-use)*step;for(const b of batteries){const add=Math.min(120-(b.charge||0),extra);b.charge=(b.charge||0)+add;extra-=add;if(extra<=0)break;}}
+totalGen+=gen;totalUse+=use;totalStored+=batteries.reduce((n,b)=>n+(b.charge||0),0);}
+powerInfo={generated:totalGen,used:totalUse,stored:totalStored,daylight:Math.max(0,Math.cos(worldClock*Math.PI*2/240))};return changed;}
+function randomEvent(){const pick=Math.floor(rnd()*4);if(pick===0){const p=randomLandPoint();supply={x:p.x,z:p.z,active:true};eventName="Сброс снабжения";msg("СЛУЧАЙНОЕ СОБЫТИЕ: замечен ящик снабжения! Ищи метку в стороне от себя.");buildWorld();}
 else if(pick===1){for(let i=0;i<2;i++){const a=rnd()*Math.PI*2,r=15+rnd()*5;mobs.push({id:1000+Math.floor(rnd()*100000),type:"wolf",x:player.x+Math.cos(a)*r,z:player.z+Math.sin(a)*r,yaw:rnd()*Math.PI*2,hp:55,speed:2.8,think:0,wander:rnd()*Math.PI*2,attack:0,alive:true});}eventName="Волчья стая";msg("СЛУЧАЙНОЕ СОБЫТИЕ: поблизости появилась волчья стая!");buildMobs();}
 else if(pick===2){weather="storm";weatherLeft=24;eventName="Гроза";msg("СЛУЧАЙНОЕ СОБЫТИЕ: начинается гроза. Следи за жаждой.");}
-else{for(let i=0;i<5;i++){const a=rnd()*Math.PI*2,r=10+rnd()*45,x=Math.cos(a)*r,z=Math.sin(a)*r;nodes.push({id:5000+Math.floor(rnd()*100000),type:rnd()<.5?"rock":"tree",x,z,hp:4});}eventName="Богатая жила";msg("СЛУЧАЙНОЕ СОБЫТИЕ: найдены новые залежи ресурсов!");buildWorld();}
+else{for(let i=0;i<7;i++){const p=randomLandPoint();nodes.push({id:5000+Math.floor(rnd()*100000),type:"ore",ore:["copper","iron","sulfur","silver","coal"][Math.floor(rnd()*5)],x:p.x,z:p.z,hp:4});}eventName="Новые рудные жилы";msg("СЛУЧАЙНОЕ СОБЫТИЕ: на островах открылись новые рудные жилы!");buildWorld();}
 eventTimer=52+rnd()*35;}
 function updateMobs(dt){let changed=false;for(const m of mobs){if(!m.alive)continue;m.attack=Math.max(0,m.attack-dt);m.think-=dt;const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);let vx=0,vz=0;
 if(m.type==="wolf"&&d<21){vx=dx/(d||1);vz=dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
@@ -167,14 +194,14 @@ if(moving){const speed=m.type==="wolf"?2.8:m.type==="deer"?3.8:2.1;m.x+=vx*speed
 if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));m.attack=1.25;msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");}
 }
 if(changed)buildMobs();}
-function update(dt){if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*4.5*dt;player.z-=Math.cos(player.yaw)*4.5*dt;}
+function update(dt){const oldX=player.x,oldZ=player.z;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*4.5*dt;player.z-=Math.cos(player.yaw)*4.5*dt;}
 if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*4.5*dt;player.z+=Math.cos(player.yaw)*4.5*dt;}
 if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*4.5*dt;player.z-=Math.sin(player.yaw)*4.5*dt;}
 if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*4.5*dt;player.z+=Math.sin(player.yaw)*4.5*dt;}
 if(keys.has("ShiftLeft")||keys.has("ShiftRight")){const boost=2.1;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*boost*dt;player.z-=Math.cos(player.yaw)*boost*dt;}if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*boost*dt;player.z+=Math.cos(player.yaw)*boost*dt;}}
-clampPlayer();
-if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
-attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);
+clampPlayer(oldX,oldZ);
+if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyB"))build("door");if(press("KeyV"))build("generator");if(press("KeyN"))build("solar");if(press("KeyM"))build("battery");if(press("KeyL"))build("lamp");if(press("KeyP"))build("pole");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
+attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);if(updateElectric(dt))buildWorld();
 survivalClock+=dt;if(survivalClock>10){survivalClock=0;player.hunger=Math.max(0,player.hunger-.65);player.thirst=Math.max(0,player.thirst-(weather==="storm"?1.5:.85));if(player.hunger===0||player.thirst===0)player.hp=Math.max(0,player.hp-1.2);}
 eventTimer-=dt;if(eventTimer<=0)randomEvent();if(weatherLeft>0){weatherLeft-=dt;if(weatherLeft<=0){weather="clear";eventName="Погода успокоилась";msg("Гроза закончилась.");}}
 if(supply&&supply.active){supply.ttl=(supply.ttl||75)-dt;if(supply.ttl<=0){supply.active=false;buildWorld();msg("Ящик снабжения исчез.");}}
@@ -187,12 +214,12 @@ bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terr
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 let lastFrame=performance.now(),lastHud=0;
-function updateHud(scale,w,h){playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · Каменный топор":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · Рендер: "+w+"×"+h;statusEl.textContent="Остров · WebGL · Full HD до 1920×1080";}
+function updateHud(scale,w,h){playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · Каменный топор":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent="Остров · WebGL · Full HD до 1920×1080";}
 function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(Math.floor(now/140)%2===0)updateMobsBuffer();render(now);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
-statusEl.textContent="Остров загружен · одиночный режим";msg("Ты один на острове. Найди ресурсы, остерегайся волков и следи за событиями.");
+statusEl.textContent="Остров загружен · одиночный режим";msg("Ты один в архипелаге. Исследуй острова, добывай руды, строй базу и подключай электричество.");
 })();
 </script>
 </body>
