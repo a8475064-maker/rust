@@ -62,30 +62,30 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 </head>
 <body>
 <div id="game">
-<header><div><div class="brand">RUST <span>ISLAND</span> / SURVIVAL</div><div class="sub">одиночное выживание · архипелаг · строительство и электричество</div></div><div id="status">Загрузка острова…</div></header>
+<header><div><div class="brand">RUST <span>ISLAND</span> / SURVIVAL</div></div><div id="status">Загрузка острова…</div></header>
 <div id="views">
 <canvas id="gl" tabindex="0"></canvas>
 <div class="playerTag" id="playerTag">ИГРОК<br>Загрузка…</div>
 <div id="eventTag">СОБЫТИЕ<br>Разведка острова</div>
 <div class="vignette"></div><div class="cross"></div><div id="feed"></div>
 <div id="inventoryPanel">
- <div class="invHead"><div>ИНВЕНТАРЬ <small id="invSelection">Выбери предмет, чтобы назначить его на быстрый слот</small></div><button id="invClose">ЗАКРЫТЬ ✕</button></div>
+ <div class="invHead"><div>ИНВЕНТАРЬ <small id="invSelection"></small></div><button id="invClose">ЗАКРЫТЬ ✕</button></div>
  <div class="invTabs"><button data-invtab="items" class="selected">ПРЕДМЕТЫ</button><button data-invtab="craft">КРАФТ</button><button data-invtab="benches">ВЕРСТАКИ</button></div>
- <div id="invItems" class="invLayout"><div><div id="invGrid" class="invGrid"></div></div><div class="invSide"><h3 id="itemTitle">Выбери предмет</h3><div id="itemDetails"><p>Предметы показаны отдельными ячейками. Нажми предмет, затем быстрый слот, чтобы назначить его.</p></div><button id="assignHot" class="invAction" disabled>Назначить в выбранный слот</button></div></div>
+ <div id="invItems" class="invLayout"><div><div id="invGrid" class="invGrid"></div></div><div class="invSide"><h3 id="itemTitle">Выбери предмет</h3><div id="itemDetails"></div><button id="assignHot" class="invAction" disabled>Назначить в выбранный слот</button></div></div>
  <div id="invCraft" style="display:none"><div class="benchBadge" id="craftTier"></div><div id="recipeList"></div></div>
  <div id="invBenches" style="display:none"><div class="benchBadge" id="benchStatus"></div><div id="benchList"></div></div>
 </div>
 </div>
 <div id="bottom">
 <div id="hotbar"></div>
-<p id="hint">WASD — движение/плавание · Shift — бег · зажми ЛКМ и веди мышь — обзор · E — добыча/ящик · F/Space — удар · C — топор · G/H/J — фундамент/стена/костёр · B — дверь · V — генератор · N — солнечная панель · M — аккумулятор · L — лампа · P — опора · R — еда</p>
+
 <div id="bars">
-<button data-a="axe">Создать каменный топор (C)</button>
-<button data-a="foundation">Фундамент (G)</button>
-<button data-a="wall">Стена (H)</button>
-<button data-a="fire">Костёр (J)</button><button data-a="door">Дверь (B)</button><button data-a="generator">Генератор (V)</button><button data-a="solar">Солнечная панель (N)</button><button data-a="battery">Аккумулятор (M)</button><button data-a="lamp">Лампа (L)</button><button data-a="pole">Опора (P)</button><button data-a="eat">Поесть (R)</button>
-<button data-a="attack">Ударить (F)</button>
-<button data-a="save">Сохранить</button><button data-a="inventory">Инвентарь (Tab)</button>
+<button data-a="axe">Каменный топор</button>
+<button data-a="foundation">Фундамент</button>
+<button data-a="wall">Стена</button>
+<button data-a="fire">Костёр</button><button data-a="door">Дверь</button><button data-a="generator">Генератор</button><button data-a="solar">Солнечная панель</button><button data-a="battery">Аккумулятор</button><button data-a="lamp">Лампа</button><button data-a="pole">Опора</button><button data-a="eat">Поесть</button>
+<button data-a="attack">Ударить</button>
+<button data-a="save">Сохранить</button><button data-a="inventory">Инвентарь</button>
 </div>
 </div>
 </div>
@@ -95,13 +95,13 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 const canvas=document.getElementById("gl"),statusEl=document.getElementById("status"),feed=document.getElementById("feed"),playerTag=document.getElementById("playerTag"),eventTag=document.getElementById("eventTag");
 const gl=canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"});
 if(!gl){statusEl.textContent="WebGL недоступен. Включите аппаратное ускорение браузера.";return;}
-const vs="attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uVP;varying vec3 vColor;varying float vDepth;void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;vColor=aColor;vDepth=gl_Position.w;}";
-const fs="precision mediump float;varying vec3 vColor;varying float vDepth;uniform vec3 uFog;void main(){float f=smoothstep(42.0,125.0,vDepth);gl_FragColor=vec4(mix(vColor,uFog,f),1.0);}";
+const vs="attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uVP;uniform float uTime;varying vec3 vColor;varying vec3 vWorld;varying float vDepth;varying float vWater;void main(){vec3 p0=aPos;vWater=1.0-step(0.018,abs(aPos.y+2.25));float wave=sin(aPos.x*.14+uTime*1.15)*cos(aPos.z*.12-uTime*.9);p0.y+=vWater*wave*.12;vec4 p=uVP*vec4(p0,1.0);gl_Position=p;vColor=aColor;vWorld=p0;vDepth=p.w;}";
+const fs="precision mediump float;varying vec3 vColor;varying vec3 vWorld;varying float vDepth;varying float vWater;uniform vec3 uFog;uniform float uTime;void main(){float f=smoothstep(72.0,168.0,vDepth);vec3 base=vColor;if(vWater>.5){float ripple=sin(vWorld.x*.19+uTime*1.2)*cos(vWorld.z*.16-uTime*.9);float shine=smoothstep(.42,.94,ripple);base=mix(vec3(.012,.105,.17),vec3(.075,.35,.45),shine*.52);base+=vec3(.012,.035,.045)*(0.5+0.5*sin(vWorld.x*.31+vWorld.z*.21+uTime));}gl_FragColor=vec4(mix(base,uFog,f),1.0);}";
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS)){statusEl.textContent="Ошибка компиляции графики";return;}
 gl.useProgram(program);
-const aPos=gl.getAttribLocation(program,"aPos"),aColor=gl.getAttribLocation(program,"aColor"),uVP=gl.getUniformLocation(program,"uVP"),uFog=gl.getUniformLocation(program,"uFog");
+const aPos=gl.getAttribLocation(program,"aPos"),aColor=gl.getAttribLocation(program,"aColor"),uVP=gl.getUniformLocation(program,"uVP"),uFog=gl.getUniformLocation(program,"uFog"),uTime=gl.getUniformLocation(program,"uTime");
 gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
 const terrainBuffer=gl.createBuffer(),waterBuffer=gl.createBuffer(),worldBuffer=gl.createBuffer(),mobBuffer=gl.createBuffer();
 let terrainCount=0,waterCount=0,worldCount=0,mobCount=0;
@@ -114,29 +114,29 @@ const WATER_Y=-2.25;
 const islands=[{x:0,z:0,r:52,h:5.2},{x:84,z:18,r:32,h:4.7},{x:-78,z:-53,r:35,h:4.3},{x:-15,z:111,r:32,h:3.9},{x:-132,z:41,r:41,h:4.8},{x:116,z:-94,r:31,h:3.8}];
 function terrainY(x,z){let y=-2.85;for(const island of islands){const d=Math.hypot(x-island.x,z-island.z)/island.r;if(d>1.08)continue;const rise=1-smooth(.68,1.04,d),h=island.h+Math.sin(x*.15+island.x)*Math.cos(z*.13+island.z)*.65+Math.sin((x+z)*.27)*.18;y=Math.max(y,-2.85+rise*h);}return y;}
 function randomLandPoint(){for(let k=0;k<120;k++){const island=islands[Math.floor(rnd()*islands.length)],a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*island.r*.76,x=island.x+Math.cos(a)*r,z=island.z+Math.sin(a)*r;if(terrainY(x,z)>WATER_Y+.35)return{x,z};}return{x:0,z:0};}
-function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a))),light=.65+Math.max(0,n[1])*.38;for(const p of[a,b,c])out.push(p[0],p[1],p[2],color[0]*light,color[1]*light,color[2]*light);}
+function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a))),sun=norm([-.43,.82,.37]),diffuse=Math.max(0,dot(n,sun)),hemi=Math.max(0,n[1]),light=.48+diffuse*.48+hemi*.12;for(const p of[a,b,c])out.push(p[0],p[1],p[2],color[0]*light,color[1]*light,color[2]*light);}
 function quad(out,a,b,c,d,color){tri(out,a,b,c,color);tri(out,a,c,d,color);}
 function box(out,x,y,z,sx,sy,sz,color){const x0=x-sx/2,x1=x+sx/2,y0=y-sy/2,y1=y+sy/2,z0=z-sz/2,z1=z+sz/2;
 quad(out,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],color);quad(out,[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],color);
 quad(out,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],color);quad(out,[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],color);
 quad(out,[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],color);quad(out,[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],color);}
-function cone(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;tri(out,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y+h,z],color);}}
-function cylinder(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,p1=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],p2=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],p3=[p2[0],y+h,p2[2]],p4=[p1[0],y+h,p1[2]];quad(out,p1,p2,p3,p4,color);}}
+function cone(out,x,y,z,r,h,color,sides){const n=Math.max(sides||10,10);for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;tri(out,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y+h,z],color);}}
+function cylinder(out,x,y,z,r,h,color,sides){const n=Math.max(sides||10,10);for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,p1=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],p2=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],p3=[p2[0],y+h,p2[2]],p4=[p1[0],y+h,p1[2]];quad(out,p1,p2,p3,p4,color);}}
 function upload(buf,data,dynamic){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return data.length/6;}
 function bindBuffer(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12);}
 function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
 function lookAt(eye,center,up){const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
 function multiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=0;for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
 let seed=48712;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-function buildTerrain(){const out=[],steps=220,extent=190,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(terrainY(cx,cz)<WATER_Y-.45)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],cc=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],shade=.85+Math.sin(ix*12.3+iz*8.1)*.045;quad(out,a,b,cc,d,[.18*shade,.34*shade,.16*shade]);}terrainCount=upload(terrainBuffer,out,false);const water=[];quad(water,[-220,WATER_Y,-220],[220,WATER_Y,-220],[220,WATER_Y,220],[-220,WATER_Y,220],[.025,.18,.27]);waterCount=upload(waterBuffer,water,false);}
+function buildTerrain(){const out=[],steps=280,extent=190,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(terrainY(cx,cz)<WATER_Y-.45)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],cc=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],avgY=(a[1]+b[1]+cc[1]+d[1])*.25,shore=1-smooth(-2.68,-1.72,avgY),high=smooth(2.0,4.5,avgY),shade=.91+Math.sin(ix*12.3+iz*8.1)*.045+Math.cos(ix*.31-iz*.23)*.018,grass=[.16,.34,.15],sand=[.60,.50,.31],rock=[.40,.41,.38],base=[grass[0]*(1-high)+rock[0]*high,grass[1]*(1-high)+rock[1]*high,grass[2]*(1-high)+rock[2]*high],color=[base[0]*(1-shore)+sand[0]*shore,base[1]*(1-shore)+sand[1]*shore,base[2]*(1-shore)+sand[2]*shore];quad(out,a,b,cc,d,color.map(v=>v*shade));}terrainCount=upload(terrainBuffer,out,false);const water=[];quad(water,[-220,WATER_Y,-220],[220,WATER_Y,-220],[220,WATER_Y,220],[-220,WATER_Y,220],[.025,.18,.27]);waterCount=upload(waterBuffer,water,false);}
 const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0,copper:0,iron:0,sulfur:0,silver:0,coal:0},axe:false,tools:{pickaxe:false,metalAxe:false,metalPickaxe:false,spear:false,steelAxe:false,steelPickaxe:false}};
 const nodes=[],structures=[],decor=[],mobs=[];
 function initNodes(){nodes.length=0;let id=0;const trees=["pine","oak","birch","redwood"];for(let i=0;i<94;i++){const p=randomLandPoint();nodes.push({id:id++,type:"tree",species:trees[Math.floor(rnd()*trees.length)],x:p.x,z:p.z,hp:3});}
 for(let i=0;i<36;i++){const p=randomLandPoint();nodes.push({id:id++,type:"rock",x:p.x,z:p.z,hp:3});}
 const ores=["copper","iron","sulfur","silver","coal"];for(let i=0;i<48;i++){const p=randomLandPoint();nodes.push({id:id++,type:"ore",ore:ores[Math.floor(rnd()*ores.length)],x:p.x,z:p.z,hp:3});}
 for(let i=0;i<26;i++){const p=randomLandPoint();nodes.push({id:id++,type:"bush",x:p.x,z:p.z,hp:1});}}
-function initDecor(){decor.length=0;for(let i=0;i<380;i++){const p=randomLandPoint();decor.push({type:rnd()<.18?"flower":"grass",x:p.x,z:p.z,size:.5+rnd()*.8});}
-for(let i=0;i<40;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
+function initDecor(){decor.length=0;for(let i=0;i<760;i++){const p=randomLandPoint();decor.push({type:rnd()<.2?"flower":"grass",x:p.x,z:p.z,size:.5+rnd()*.9});}
+for(let i=0;i<65;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
 function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:rnd()*2,wander:rnd()*Math.PI*2,attack:0,alive:true});}}
 initNodes();initDecor();initMobs();
 let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0;
@@ -243,7 +243,7 @@ function renderInventory(){
 const grid=document.getElementById("invGrid");if(!grid)return;
 const ids=Object.keys(itemMeta).filter(id=>itemCount(id)>0);while(ids.length<24)ids.push("");
 grid.innerHTML=ids.slice(0,24).map(id=>{if(!id)return '<button class="invSlot empty" disabled><span class="ico">＋</span><span class="name">Пусто</span></button>';const m=itemMeta[id];return '<button class="invSlot '+(selectedItem===id?'selected':'')+'" data-item="'+id+'"><span class="count">'+itemCount(id)+'</span><span class="ico">'+m.icon+'</span><span class="name">'+m.name+'</span></button>';}).join("");
-grid.querySelectorAll("[data-item]").forEach(b=>b.addEventListener("click",()=>{selectedItem=b.dataset.item;const m=itemMeta[selectedItem];document.getElementById("itemTitle").textContent=m.name+" × "+itemCount(selectedItem);document.getElementById("itemDetails").innerHTML="<p>"+m.desc+"</p><p>Количество: <b>"+itemCount(selectedItem)+"</b></p><p>Выбери быстрый слот внизу, чтобы закрепить предмет.</p>";document.getElementById("invSelection").textContent="Выбран: "+m.name;document.getElementById("assignHot").disabled=false;renderInventory();}));
+grid.querySelectorAll("[data-item]").forEach(b=>b.addEventListener("click",()=>{selectedItem=b.dataset.item;const m=itemMeta[selectedItem];document.getElementById("itemTitle").textContent=m.name+" × "+itemCount(selectedItem);document.getElementById("itemDetails").innerHTML="<p>"+m.desc+"</p><p>Количество: <b>"+itemCount(selectedItem)+"</b></p>";document.getElementById("invSelection").textContent="Выбран: "+m.name;document.getElementById("assignHot").disabled=false;renderInventory();}));
 const tier=nearbyBenchTier();document.getElementById("craftTier").textContent=tier?"Рядом верстак уровня "+tier+" · доступен крафт до этого уровня":"Рядом нет верстака · доступны только простые рецепты";
 document.getElementById("recipeList").innerHTML=recipes.map(r=>{const station=tier>=r.tier,owned=r.kind==="tool"&&itemCount(r.id)>0,can=station&&canPay(r.cost)&&!owned;return '<div class="recipe"><strong>'+r.icon+" "+r.name+'</strong><p>'+r.desc+'</p><p>Верстак: '+(r.tier===0?"не требуется":"уровень "+r.tier)+' · '+formatCost(r.cost)+'</p><button data-recipe="'+r.id+'" '+(!can?'disabled':'')+'>'+(owned?"Уже создано":!station?"Нужен верстак "+r.tier:!canPay(r.cost)?"Не хватает ресурсов":r.kind==="building"?"Построить":"Создать")+'</button></div>';}).join("");
 document.getElementById("recipeList").querySelectorAll("[data-recipe]").forEach(b=>b.addEventListener("click",()=>craftRecipe(b.dataset.recipe)));
@@ -297,18 +297,18 @@ if(supply&&supply.active){supply.ttl=(supply.ttl||75)-dt;if(supply.ttl<=0){suppl
 }
 function updateMobsBuffer(){buildMobs();}
 function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
-const fog=weather==="storm"?[.12,.18,.23]:[.40,.61,.70];gl.uniform3fv(uFog,new Float32Array(fog));gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+const fog=weather==="storm"?[.075,.12,.17]:[.34,.57,.69];gl.uniform3fv(uFog,new Float32Array(fog));gl.uniform1f(uTime,now*.001);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 let lastFrame=performance.now(),lastHud=0;
-function updateHud(scale,w,h){playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · Каменный топор":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent="Остров · WebGL · Full HD до 1920×1080";}
+function updateHud(scale,w,h){playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · Каменный топор":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent="АРХИПЕЛАГ";}
 function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(Math.floor(now/140)%2===0)updateMobsBuffer();render(now);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
-statusEl.textContent="Остров загружен · одиночный режим";renderHotbar();msg("Ты один в архипелаге. Исследуй острова, добывай руды, строй базу и подключай электричество.");
+statusEl.textContent="АРХИПЕЛАГ";renderHotbar();
 })();
 </script>
 </body>
