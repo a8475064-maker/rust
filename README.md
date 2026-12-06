@@ -36,3 +36,5 @@
 ## Запуск
 Открой index.html в браузере с WebGL. Можно включить GitHub Pages через Settings → Pages → Deploy from a branch → main → / (root).
 Сохранения находятся в localStorage.
+
+Проверка синтаксиса встроенного JavaScript автоматизирована через GitHub Actions.
