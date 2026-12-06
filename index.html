@@ -3,173 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>RUST: Island Survival Co-op</title>
+<title>RUST: Island Survival</title>
 <style>
-:root{color-scheme:dark;--panel:rgba(8,15,20,.82);--line:rgba(255,255,255,.16);--gold:#e5b65b}
+:root{color-scheme:dark;--panel:rgba(7,14,19,.88);--line:rgba(255,255,255,.16);--gold:#e5b65b}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08121a;color:#f4f4ef;font-family:system-ui,Segoe UI,Arial,sans-serif}
-#game{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:linear-gradient(#142a36,#07121a)}
-header{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(5,12,17,.94);border-bottom:1px solid var(--line);z-index:3}
-.brand{font-weight:900;letter-spacing:1.8px;font-size:17px}.brand span{color:var(--gold)}.sub{font-size:11px;color:#aab8bf;margin-top:2px}
-#status{font-size:12px;color:#d9e3e7;text-align:right}
-#views{position:relative;flex:1;min-height:0;display:flex}
-#gl{width:100%;height:100%;display:block;outline:none}
-.divider{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.35);box-shadow:0 0 16px #000;pointer-events:none}
-.playerTag{position:absolute;top:12px;z-index:2;padding:7px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12px;line-height:1.35;min-width:145px;pointer-events:none}
-#p1tag{left:12px}#p2tag{right:12px;text-align:right}
-.vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 25%,transparent 72%,rgba(0,0,0,.34))}
-.cross{position:absolute;top:50%;width:13px;height:13px;margin-top:-7px;pointer-events:none;opacity:.8}
-#cross1{left:25%;margin-left:-7px}#cross2{left:75%;margin-left:-7px}
-.cross:before,.cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
-.cross:before{width:13px;height:1px;top:6px;left:0}.cross:after{height:13px;width:1px;left:6px;top:0}
-#bottom{flex:none;padding:9px 12px 10px;background:rgba(5,12,17,.96);border-top:1px solid var(--line);z-index:3}
-#hint{font-size:11px;color:#aebdc2;text-align:center;margin:0 0 7px}
-#bars{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-button{color:#f4f4ef;background:#182932;border:1px solid #53656c;border-radius:7px;padding:7px 11px;font-weight:650;font-size:11px;cursor:pointer}
+#game{position:relative;width:100%;height:100%;min-height:440px;display:flex;flex-direction:column;background:#0a1820}
+header{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:rgba(5,12,17,.96);border-bottom:1px solid var(--line);z-index:3;gap:12px}
+.brand{font-weight:950;letter-spacing:1.6px;font-size:17px;white-space:nowrap}.brand span{color:var(--gold)}.sub{font-size:10px;color:#aab8bf;margin-top:2px}
+#status{font-size:11px;color:#d9e3e7;text-align:right;max-width:50%}
+#views{position:relative;flex:1;min-height:250px;overflow:hidden}
+#gl{width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
+#gl.dragging{cursor:grabbing}
+.playerTag{position:absolute;top:12px;left:12px;z-index:2;padding:8px 11px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12px;line-height:1.45;min-width:190px;pointer-events:none;box-shadow:0 8px 24px #0005}
+#eventTag{position:absolute;top:12px;right:12px;z-index:2;padding:8px 11px;border:1px solid rgba(229,182,91,.38);background:var(--panel);border-radius:8px;font-size:11px;line-height:1.4;max-width:44%;text-align:right;pointer-events:none}
+.vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 22%,transparent 72%,rgba(0,0,0,.38))}
+.cross{position:absolute;top:50%;left:50%;width:15px;height:15px;margin:-7px 0 0 -7px;pointer-events:none;opacity:.85}
+.cross:before,.cross:after{content:"";position:absolute;background:#fff;box-shadow:0 1px 5px #000}
+.cross:before{width:15px;height:1px;top:7px;left:0}.cross:after{height:15px;width:1px;left:7px;top:0}
+#feed{position:absolute;left:14px;bottom:12px;z-index:2;max-width:65%;font-size:12px;color:#ffe4a3;text-shadow:0 1px 4px #000;pointer-events:none}
+#bottom{flex:none;padding:8px 10px 9px;background:rgba(5,12,17,.97);border-top:1px solid var(--line);z-index:3}
+#hint{font-size:10px;color:#aebdc2;text-align:center;margin:0 0 7px;line-height:1.4}
+#bars{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+button{color:#f4f4ef;background:#182932;border:1px solid #53656c;border-radius:7px;padding:7px 10px;font-weight:700;font-size:11px;cursor:pointer}
 button:hover{background:#29424a;border-color:var(--gold)}button:active{transform:translateY(1px)}
-#feed{position:absolute;left:12px;bottom:94px;z-index:2;max-width:38%;font-size:12px;color:#f4e3b2;text-shadow:0 1px 3px #000;pointer-events:none}
-#centerMessage{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:4;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px;display:none}
-@media(max-width:720px){header{height:49px;padding:0 10px}.brand{font-size:13px}.sub{display:none}.playerTag{font-size:10px;min-width:116px;padding:5px 7px}#bottom{padding:7px}button{padding:6px 8px;font-size:10px}#feed{bottom:112px;max-width:48%}}
+@media(max-width:720px){header{height:48px;padding:0 9px}.brand{font-size:13px}.sub{display:none}#status{font-size:9px}.playerTag{font-size:10px;min-width:145px;padding:6px 8px}#eventTag{font-size:9px;padding:6px 8px}#bottom{padding:6px}button{padding:6px 8px;font-size:10px}#hint{font-size:9px}}
 </style>
 </head>
 <body>
 <div id="game">
-<header><div><div class="brand">RUST <span>ISLAND</span> / CO-OP</div><div class="sub">локальное выживание · один компьютер · два игрока</div></div><div id="status">Загрузка острова…</div></header>
+<header><div><div class="brand">RUST <span>ISLAND</span> / SURVIVAL</div><div class="sub">одиночное выживание · открытый остров · события</div></div><div id="status">Загрузка острова…</div></header>
 <div id="views">
 <canvas id="gl" tabindex="0"></canvas>
-<div class="divider"></div>
-<div class="playerTag" id="p1tag">ИГРОК 1<br>Загрузка…</div>
-<div class="playerTag" id="p2tag">ИГРОК 2<br>Загрузка…</div>
-<div class="cross" id="cross1"></div><div class="cross" id="cross2"></div>
-<div class="vignette"></div><div id="feed"></div><div id="centerMessage"></div>
+<div class="playerTag" id="playerTag">ИГРОК<br>Загрузка…</div>
+<div id="eventTag">СОБЫТИЕ<br>Разведка острова</div>
+<div class="vignette"></div><div class="cross"></div><div id="feed"></div>
 </div>
 <div id="bottom">
-<p id="hint">Игрок 1: WASD + мышь · игрок 2: стрелки + Num 4/6 (поворот), Num 1/2 (вверх/вниз). E / Enter — добыча · C / Num 0 — топор · G/H/J и Num 7/8/9 — постройки · R / Num . — ягоды · Shift — бег · Esc — отпустить мышь</p>
+<p id="hint">WASD — движение · зажми ЛКМ и веди мышь — обзор · Shift — бег · E — сбор/ящик · F — удар · C — каменный топор · G/H/J — постройки · R — еда · Esc — освободить мышь не требуется</p>
 <div id="bars">
-<button data-p="0" data-a="axe">Игрок 1: создать топор (C)</button>
-<button data-p="0" data-a="foundation">Фундамент (G)</button>
-<button data-p="0" data-a="wall">Стена (H)</button>
-<button data-p="0" data-a="fire">Костёр (J)</button>
-<button data-p="1" data-a="axe">Игрок 2: создать топор (Num 0)</button>
-<button data-p="1" data-a="foundation">Фундамент (Num 7)</button>
-<button data-p="1" data-a="wall">Стена (Num 8)</button>
-<button data-p="1" data-a="fire">Костёр (Num 9)</button>
-<button data-p="0" data-a="eat">Съесть ягоды (R)</button>
-<button data-p="1" data-a="eat">Съесть ягоды (Num .)</button>
-<button data-p="0" data-a="save">Сохранить</button>
+<button data-a="axe">Создать каменный топор (C)</button>
+<button data-a="foundation">Фундамент (G)</button>
+<button data-a="wall">Стена (H)</button>
+<button data-a="fire">Костёр (J)</button>
+<button data-a="eat">Поесть (R)</button>
+<button data-a="attack">Ударить (F)</button>
+<button data-a="save">Сохранить</button>
 </div>
 </div>
 </div>
 <script>
 (function(){
 "use strict";
-const canvas=document.getElementById("gl"), statusEl=document.getElementById("status"), feed=document.getElementById("feed"), message=document.getElementById("centerMessage");
-const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
-if(!gl){statusEl.textContent="WebGL недоступен. Попробуйте обновить браузер или включить аппаратное ускорение.";return;}
-const vs="attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uVP;varying vec3 vColor;void main(){gl_Position=uVP*vec4(aPos,1.0);vColor=aColor;}";
-const fs="precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}";
+const canvas=document.getElementById("gl"),statusEl=document.getElementById("status"),feed=document.getElementById("feed"),playerTag=document.getElementById("playerTag"),eventTag=document.getElementById("eventTag");
+const gl=canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"});
+if(!gl){statusEl.textContent="WebGL недоступен. Включите аппаратное ускорение браузера.";return;}
+const vs="attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uVP;varying vec3 vColor;varying float vDepth;void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;vColor=aColor;vDepth=gl_Position.w;}";
+const fs="precision mediump float;varying vec3 vColor;varying float vDepth;uniform vec3 uFog;void main(){float f=smoothstep(42.0,125.0,vDepth);gl_FragColor=vec4(mix(vColor,uFog,f),1.0);}";
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
-if(!gl.getProgramParameter(program,gl.LINK_STATUS)){statusEl.textContent="Ошибка графического движка";return;}
+if(!gl.getProgramParameter(program,gl.LINK_STATUS)){statusEl.textContent="Ошибка компиляции графики";return;}
 gl.useProgram(program);
-const aPos=gl.getAttribLocation(program,"aPos"),aColor=gl.getAttribLocation(program,"aColor"),uVP=gl.getUniformLocation(program,"uVP");
+const aPos=gl.getAttribLocation(program,"aPos"),aColor=gl.getAttribLocation(program,"aColor"),uVP=gl.getUniformLocation(program,"uVP"),uFog=gl.getUniformLocation(program,"uFog");
 gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
-const terrainBuffer=gl.createBuffer(),worldBuffer=gl.createBuffer();let terrainCount=0,worldCount=0;
-function vec(x,y,z){return [x,y,z];}
-function norm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
-function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
-function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+const terrainBuffer=gl.createBuffer(),waterBuffer=gl.createBuffer(),worldBuffer=gl.createBuffer(),mobBuffer=gl.createBuffer();
+let terrainCount=0,waterCount=0,worldCount=0,mobCount=0;
+function norm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];}
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);}
-function terrainY(x,z){const d=Math.hypot(x,z)/ seventy;const rise=1-smooth(.53,1.02,d);return -2.3+rise*5.1+Math.sin(x*.17)*Math.cos(z*.13)*.38*rise+Math.sin(z*.31+x*.08)*.16*rise;}
-const seventy=72;
-function makeMesh(){return [];}
-function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a)));const light=.66+Math.max(0,n[1])*.34;const r=color[0]*light,g=color[1]*light,bl=color[2]*light;for(const p of [a,b,c])out.push(p[0],p[1],p[2],r,g,bl);}
+function terrainY(x,z){const d=Math.hypot(x,z)/72,rise=1-smooth(.53,1.02,d);return-2.3+rise*5.2+Math.sin(x*.17)*Math.cos(z*.13)*.38*rise+Math.sin(z*.31+x*.08)*.16*rise;}
+function tri(out,a,b,c,color){const n=norm(cross(sub(b,a),sub(c,a))),light=.65+Math.max(0,n[1])*.38;for(const p of[a,b,c])out.push(p[0],p[1],p[2],color[0]*light,color[1]*light,color[2]*light);}
 function quad(out,a,b,c,d,color){tri(out,a,b,c,color);tri(out,a,c,d,color);}
 function box(out,x,y,z,sx,sy,sz,color){const x0=x-sx/2,x1=x+sx/2,y0=y-sy/2,y1=y+sy/2,z0=z-sz/2,z1=z+sz/2;
 quad(out,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],color);quad(out,[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],color);
 quad(out,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],color);quad(out,[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],color);
 quad(out,[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],color);quad(out,[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],color);}
-function cone(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i* Math.PI*2/n,b=(i+1)*Math.PI*2/n;tri(out,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y+h,z],color);}}
-function cylinder(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;const p1=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],p2=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],p3=[p2[0],y+h,p2[2]],p4=[p1[0],y+h,p1[2]];quad(out,p1,p2,p3,p4,color);}}
-function upload(buf,data){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return data.length/6;}
-function buildTerrain(){const out=[];const steps=112,extent=78,step=extent*2/steps;for(let iz=0;iz<steps;iz++){for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step;const cx=(x+x2)/2,cz=(z+z2)/2;if(Math.hypot(cx,cz)>75)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],c=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2];const shade=.88+Math.sin(ix*12.3+iz*8.1)*.035;const col=[.19*shade,.34*shade,.17*shade];quad(out,a,b,c,d,col);}}
-box(out,0,-2.62,0,190,.18,190,[.08,.27,.34]);terrainCount=upload(terrainBuffer,out);}
+function cone(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;tri(out,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y+h,z],color);}}
+function cylinder(out,x,y,z,r,h,color,sides){const n=sides||7;for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,p1=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],p2=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],p3=[p2[0],y+h,p2[2]],p4=[p1[0],y+h,p1[2]];quad(out,p1,p2,p3,p4,color);}}
+function upload(buf,data,dynamic){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return data.length/6;}
+function bindBuffer(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12);}
+function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
+function lookAt(eye,center,up){const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
+function multiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=0;for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
 let seed=48712;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-const nodes=[];
-function initNodes(){nodes.length=0;let id=0;for(let i=0;i<34;i++){const angle=rnd()*Math.PI*2,r=14+Math.sqrt(rnd())*50,x=Math.cos(angle)*r,z=Math.sin(angle)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"tree",x,z,hp:3});}
-for(let i=0;i<23;i++){const angle=rnd()*Math.PI*2,r=12+Math.sqrt(rnd())*52,x=Math.cos(angle)*r,z=Math.sin(angle)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"rock",x,z,hp:3});}
-for(let i=0;i<14;i++){const angle=rnd()*Math.PI*2,r=10+Math.sqrt(rnd())*52,x=Math.cos(angle)*r,z=Math.sin(angle)*r;if(Math.hypot(x,z)>64)continue;nodes.push({id:id++,type:"bush",x,z,hp:1});}}
-initNodes();
-const structures=[];
-function buildWorld(){const out=[];for(const n of nodes){if(n.hp<=0)continue;const y=terrainY(n.x,n.z);if(n.type==="tree"){cylinder(out,n.x,y,n.z,.27,2.4,[.34,.19,.09],6);cone(out,n.x,y+1.2,n.z,1.35,2.3,[.13,.31,.12],7);cone(out,n.x,y+2.35,n.z,.95,1.85,[.17,.39,.14],7);}
-else if(n.type==="rock"){const r=.65+(n.id%3)*.14;const c=[.40,.43,.43];box(out,n.x,y+.38,n.z,r*1.5,.75,r*1.25,c);cone(out,n.x,y+.62,n.z,r*.82,.48,[.48,.5,.5],6);}
-else{box(out,n.x,y+.32,n.z,.95,.6,.85,[.22,.42,.18]);cone(out,n.x,y+.5,n.z,.55,.72,[.27,.52,.2],6);}}
-for(const s of structures){const y=terrainY(s.x,s.z);if(s.type==="foundation"){box(out,s.x,y+.22,s.z,3.2,.42,3.2,[.48,.32,.18]);}
+function buildTerrain(){const out=[],steps=116,extent=78,step=extent*2/steps;for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){const x=-extent+ix*step,z=-extent+iz*step,x2=x+step,z2=z+step,cx=(x+x2)/2,cz=(z+z2)/2;if(Math.hypot(cx,cz)>75)continue;const a=[x,terrainY(x,z),z],b=[x2,terrainY(x2,z),z],c=[x2,terrainY(x2,z2),z2],d=[x,terrainY(x,z2),z2],shade=.86+Math.sin(ix*12.3+iz*8.1)*.035;quad(out,a,b,c,d,[.18*shade,.34*shade,.16*shade]);}
+terrainCount=upload(terrainBuffer,out,false);
+const water=[];quad(water,[-150,-2.26,-150],[150,-2.26,-150],[150,-2.26,150],[-150,-2.26,150],[.035,.22,.29]);waterCount=upload(waterBuffer,water,false);}
+const player={x:0,z:8,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0,meat:0,hide:0},axe:false};
+const nodes=[],structures=[],decor=[],mobs=[];
+function initNodes(){nodes.length=0;let id=0;for(let i=0;i<40;i++){const a=rnd()*Math.PI*2,r=12+Math.sqrt(rnd())*52,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"tree",x,z,hp:3});}
+for(let i=0;i<28;i++){const a=rnd()*Math.PI*2,r=10+Math.sqrt(rnd())*55,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>65)continue;nodes.push({id:id++,type:"rock",x,z,hp:3});}
+for(let i=0;i<19;i++){const a=rnd()*Math.PI*2,r=9+Math.sqrt(rnd())*54,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>64)continue;nodes.push({id:id++,type:"bush",x,z,hp:1});}}
+function initDecor(){decor.length=0;for(let i=0;i<240;i++){const a=rnd()*Math.PI*2,r=5+Math.sqrt(rnd())*67,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)>68)continue;decor.push({type:rnd()<.16?"flower":"grass",x,z,size:.5+rnd()*.8});}
+for(let i=0;i<24;i++){const a=rnd()*Math.PI*2,r=12+Math.sqrt(rnd())*50;decor.push({type:"log",x:Math.cos(a)*r,z:Math.sin(a)*r,size:.8+rnd()});}}
+function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const a=rnd()*Math.PI*2,r=20+rnd()*34;mobs.push({id:i,type:types[i],x:Math.cos(a)*r,z:Math.sin(a)*r,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:rnd()*2,attack:0,alive:true});}}
+initNodes();initDecor();initMobs();
+let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0;
+function buildWorld(){const out=[];
+for(const n of nodes){if(n.hp<=0)continue;const y=terrainY(n.x,n.z);if(n.type==="tree"){cylinder(out,n.x,y,n.z,.26,2.8,[.34,.19,.09],7);cone(out,n.x,y+1.25,n.z,1.55,2.8,[.10,.28,.12],8);cone(out,n.x,y+2.7,n.z,1.1,2.0,[.15,.36,.15],8);}
+else if(n.type==="rock"){const r=.65+(n.id%4)*.16;box(out,n.x,y+.38,n.z,r*1.55,.76,r*1.3,[.39,.42,.43]);cone(out,n.x,y+.64,n.z,r*.9,.53,[.48,.5,.5],7);}
+else{box(out,n.x,y+.3,n.z,.95,.56,.82,[.18,.36,.15]);cone(out,n.x,y+.43,n.z,.57,.72,[.25,.48,.19],7);}}
+for(const d of decor){const y=terrainY(d.x,d.z);if(d.type==="grass"){for(let k=0;k<3;k++){const a=k*2.1;tri(out,[d.x,y,d.z],[d.x+Math.cos(a)*.12,y+d.size*.65,d.z+Math.sin(a)*.12],[d.x+Math.cos(a+1.4)*.12,y+d.size*.65,d.z+Math.sin(a+1.4)*.12],[.19,.39,.14]);}}
+else if(d.type==="flower"){cylinder(out,d.x,y,d.z,.035,d.size*.65,[.16,.35,.12],4);cone(out,d.x,y+d.size*.55,d.z,.14,.12,[.85,.64,.22],6);}
+else{cylinder(out,d.x,y,d.z,.18,d.size,[.34,.21,.12],6);}}
+for(const s of structures){const y=terrainY(s.x,s.z);if(s.type==="foundation")box(out,s.x,y+.22,s.z,3.2,.42,3.2,[.48,.32,.18]);
 if(s.type==="wall"){box(out,s.x,y+1.25,s.z,3,2.5,.24,[.43,.28,.16]);for(let k=-1;k<=1;k++)box(out,s.x+k*.85,y+2.58,s.z,.13,.18,.28,[.3,.19,.11]);}
 if(s.type==="fire"){for(let i=0;i<4;i++){const a=i*Math.PI/2;box(out,s.x+Math.cos(a)*.25,y+.13,s.z+Math.sin(a)*.25,.95,.18,.18,[.31,.18,.1]);}cone(out,s.x,y+.18,s.z,.32,.95,[.95,.36,.06],6);}}
-worldCount=upload(worldBuffer,out);}
-function bindBuffer(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12);}
-function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return [f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
-function lookAt(eye,center,up){const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
-function multiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=0;for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
-const players=[
-{x:-2,z:5,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0},axe:false},
-{x:2,z:5,yaw:0,pitch:0,hp:100,hunger:100,thirst:100,inv:{wood:0,stone:0,berries:0},axe:false}
-];
-function msg(t){feed.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>feed.textContent="",2800);}
-function save(){try{localStorage.setItem("rustIslandCoopSave",JSON.stringify({players,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));statusEl.textContent="Сохранено локально · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом компьютере.");}catch(e){msg("Не удалось сохранить: память браузера недоступна.");}}
-function load(){try{const raw=localStorage.getItem("rustIslandCoopSave");if(!raw)return;const d=JSON.parse(raw);if(d.players&&d.players.length===2){for(let i=0;i<2;i++)Object.assign(players[i],d.players[i]);}if(d.nodes){const m=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(m.has(n.id))n.hp=m.get(n.id);}if(Array.isArray(d.structures)){structures.splice(0,structures.length,...d.structures);}msg("Сохранённый остров загружен.");}catch(e){console.warn("Save load:",e);}}
-load();buildTerrain();buildWorld();
-const keys=new Set(),pressed=new Set();
-window.addEventListener("keydown",e=>{const k=e.code;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(k))e.preventDefault();if(!keys.has(k))pressed.add(k);keys.add(k);if(k==="Escape"&&document.pointerLockElement)document.exitPointerLock();});
-window.addEventListener("keyup",e=>keys.delete(e.code));
-canvas.addEventListener("click",()=>{canvas.requestPointerLock?.();});
-document.addEventListener("mousemove",e=>{if(document.pointerLockElement===canvas){players[0].yaw-=e.movementX*.0022;players[0].pitch=Math.max(-1.15,Math.min(1.15,players[0].pitch-e.movementY*.0018));}});
-function active(p){return p.hp>0;}
-function nearestNode(p){const eyeY=terrainY(p.x,p.z)+1.55,fx=Math.sin(p.yaw)*Math.cos(p.pitch),fy=Math.sin(p.pitch),fz=-Math.cos(p.yaw)*Math.cos(p.pitch);let best=null,bestD=4.4;for(const n of nodes){if(n.hp<=0)continue;const tx=n.x-p.x,tz=n.z-p.z,ty=terrainY(n.x,n.z)+.9-eyeY,d=Math.hypot(tx,ty,tz);if(d>bestD)continue;const dp=(tx*fx+ty*fy+tz*fz)/(d||1);if(dp>.72){best=n;bestD=d;}}return best;}
-function interact(i){const p=players[i],n=nearestNode(p);if(!n){msg("Подойдите ближе и посмотрите на дерево, камень или куст.");return;}const gain=p.axe?2:1;if(n.type==="tree"){p.inv.wood+=gain;n.hp-=p.axe?2:1;msg("Игрок "+(i+1)+": +"+gain+" дерева");}
-else if(n.type==="rock"){p.inv.stone+=gain;n.hp-=p.axe?1:1;msg("Игрок "+(i+1)+": +"+gain+" камня");}
-else{p.inv.berries+=3;n.hp=0;msg("Игрок "+(i+1)+": собрано 3 ягоды");}
+if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
+worldCount=upload(worldBuffer,out,false);}
+function transformed(out,tmp,m){const c=Math.cos(m.yaw),s=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=6){const x=tmp[i],z=tmp[i+2];out.push(m.x+x*c+z*s,m.y+tmp[i+1],m.z-x*s+z*c,tmp[i+3],tmp[i+4],tmp[i+5]);}}
+function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,color);transformed(out,tmp,m);}
+function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,6);transformed(out,tmp,m);}
+function buildMobs(){const out=[];for(const m of mobs){if(!m.alive)continue;m.y=terrainY(m.x,m.z);const wolf=m.type==="wolf",deer=m.type==="deer",fur=wolf?[.34,.37,.38]:deer?[.53,.34,.18]:[.30,.22,.14],head=wolf?[.42,.43,.43]:deer?[.57,.38,.2]:[.36,.26,.16];
+mobBox(out,m,0,.83,0,.62,.48,1.12,fur);
+mobBox(out,m,0,1.02,-.61,.39,.4,.42,head);
+mobBox(out,m,0,.75,-.91,.28,.2,.3,head);
+for(const x of[-.22,.22])for(const z of[-.35,.35])mobBox(out,m,x,.29,z,.14,.58,.15,fur);
+if(wolf){mobCone(out,m,-.14,1.23,-.73,.12,.25,head);mobCone(out,m,.14,1.23,-.73,.12,.25,head);}
+if(deer){mobBox(out,m,0,1.28,-.48,.16,.62,.16,fur);cylinder(out,m.x-.12*Math.cos(m.yaw),m.y+1.52,m.z-.12*Math.sin(m.yaw),.035,.52,[.65,.58,.4],5);mobCone(out,m,-.25,1.75,-.54,.07,.35,[.69,.61,.43]);mobCone(out,m,.25,1.75,-.54,.07,.35,[.69,.61,.43]);}
+if(!wolf&&!deer){mobCone(out,m,-.21,1.0,-.8,.12,.2,[.16,.11,.08]);mobCone(out,m,.21,1.0,-.8,.12,.2,[.16,.11,.08]);}}
+mobCount=upload(mobBuffer,out,true);}
+function msg(t){feed.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>feed.textContent="",3600);}
+function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
+function load(){try{const raw=localStorage.getItem("rustIslandSoloSave");if(!raw)return;const d=JSON.parse(raw);if(d.player)Object.assign(player,d.player);if(d.nodes){const map=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(map.has(n.id))n.hp=map.get(n.id);}if(Array.isArray(d.structures))structures.splice(0,structures.length,...d.structures);msg("Сохранённый остров загружен.");}catch(e){console.warn("Save:",e);}}
+load();buildTerrain();buildWorld();buildMobs();
+const keys=new Set(),pressed=new Set();window.addEventListener("keydown",e=>{if(["KeyW","KeyA","KeyS","KeyD","Space"].includes(e.code))e.preventDefault();if(!keys.has(e.code))pressed.add(e.code);keys.add(e.code);});
+window.addEventListener("keyup",e=>{keys.delete(e.code);});
+let dragging=false,lastX=0,lastY=0;
+canvas.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add("dragging");try{canvas.setPointerCapture(e.pointerId);}catch(err){};});
+canvas.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;player.yaw-=dx*.006;player.pitch=Math.max(-1.12,Math.min(1.12,player.pitch-dy*.005));});
+function stopDrag(){dragging=false;canvas.classList.remove("dragging");}
+canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);canvas.addEventListener("lostpointercapture",stopDrag);
+function nearestNode(){const eyeY=terrainY(player.x,player.z)+1.55,fx=Math.sin(player.yaw)*Math.cos(player.pitch),fy=Math.sin(player.pitch),fz=-Math.cos(player.yaw)*Math.cos(player.pitch);let best=null,bestD=4.5;for(const n of nodes){if(n.hp<=0)continue;const tx=n.x-player.x,tz=n.z-player.z,ty=terrainY(n.x,n.z)+.9-eyeY,d=Math.hypot(tx,ty,tz);if(d>bestD)continue;const dp=(tx*fx+ty*fy+tz*fz)/(d||1);if(dp>.68){best=n;bestD=d;}}return best;}
+function interact(){if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса.");save();return;}
+const n=nearestNode();if(!n){msg("Подойди к дереву, камню или кусту и посмотри на него.");return;}const gain=player.axe?2:1;
+if(n.type==="tree"){player.inv.wood+=gain;n.hp-=player.axe?2:1;msg("Получено дерева: +"+gain);}
+else if(n.type==="rock"){player.inv.stone+=gain;n.hp-=1;msg("Получено камня: +"+gain);}
+else{player.inv.berries+=3;n.hp=0;msg("Собрано ягод: +3");}
 if(n.hp<=0)buildWorld();save();}
-function craftAxe(i){const p=players[i];if(p.axe){msg("У игрока "+(i+1)+" уже есть каменный топор.");return;}if(p.inv.wood<8||p.inv.stone<4){msg("Нужно 8 дерева и 4 камня для топора.");return;}p.inv.wood-=8;p.inv.stone-=4;p.axe=true;msg("Игрок "+(i+1)+" создал каменный топор!");save();}
-function build(i,type){const p=players[i],cost=type==="foundation"?{wood:20,stone:0}:type==="wall"?{wood:12,stone:0}:{wood:8,stone:5};if(p.inv.wood<cost.wood||p.inv.stone<cost.stone){msg("Не хватает ресурсов для постройки.");return;}const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw),x=Math.round((p.x+fx*4)/2)*2,z=Math.round((p.z+fz*4)/2)*2;if(Math.hypot(x,z)>66){msg("Здесь нельзя строить: слишком близко к морю.");return;}p.inv.wood-=cost.wood;p.inv.stone-=cost.stone;structures.push({type,x,z,yaw:p.yaw});buildWorld();msg("Игрок "+(i+1)+" построил: "+(type==="foundation"?"фундамент":type==="wall"?"стену":"костёр"));save();}
-function eat(i){const p=players[i];if(p.inv.berries<1){msg("Нет ягод. Найдите кусты.");return;}p.inv.berries--;p.hunger=Math.min(100,p.hunger+18);p.thirst=Math.min(100,p.thirst+2);msg("Игрок "+(i+1)+" съел ягоды.");save();}
-function action(i,a){if(a==="axe")craftAxe(i);else if(a==="foundation"||a==="wall"||a==="fire")build(i,a);else if(a==="eat")eat(i);else if(a==="save")save();}
-document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(Number(b.dataset.p),b.dataset.a)));
-function press(code){if(!pressed.has(code))return true;pressed.delete(code);return false;}
-function clampPlayer(p){const r=Math.hypot(p.x,p.z);if(r>68){p.x*=68/r;p.z*=68/r;}p.y=terrainY(p.x,p.z);}
-function update(dt){for(let i=0;i<2;i++){const p=players[i];if(!active(p))continue;let f=0,s=0,turn=0;
-if(i===0){if(keys.has("KeyW"))f+=1;if(keys.has("KeyS"))f-=1;if(keys.has("KeyD"))s+=1;if(keys.has("KeyA"))s-=1;}
-else{if(keys.has("ArrowUp"))f+=1;if(keys.has("ArrowDown"))f-=1;if(keys.has("ArrowRight"))s+=1;if(keys.has("ArrowLeft"))s-=1;if(keys.has("Numpad4"))turn+=1;if(keys.has("Numpad6"))turn-=1;if(keys.has("Numpad1"))p.pitch=Math.min(1.1,p.pitch+dt);if(keys.has("Numpad2"))p.pitch=Math.max(-1.1,p.pitch-dt);}
-if(i===1)p.yaw+=turn*dt*1.7;
-const sprint=keys.has(i===0?"ShiftLeft":"ShiftRight"),speed=sprint?7.2:4.5,len=Math.hypot(f,s)||1;f/=len;s/=len;
-const dx=(Math.sin(p.yaw)*f+Math.cos(p.yaw)*s)*speed*dt,dz=(-Math.cos(p.yaw)*f+Math.sin(p.yaw)*s)*speed*dt;p.x+=dx;p.z+=dz;clampPlayer(p);
-if(press(i===0?"KeyE":"Enter"))interact(i);
-if(press(i===0?"KeyC":"Numpad0"))craftAxe(i);
-if(press(i===0?"KeyG":"Numpad7"))build(i,"foundation");
-if(press(i===0?"KeyH":"Numpad8"))build(i,"wall");
-if(press(i===0?"KeyJ":"Numpad9"))build(i,"fire");
-if(press(i===0?"KeyR":"NumpadDecimal"))eat(i);
+function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();}
+function build(type){const cost=type==="foundation"?{wood:20,stone:0}:type==="wall"?{wood:12,stone:0}:{wood:8,stone:5};if(player.inv.wood<cost.wood||player.inv.stone<cost.stone){msg("Не хватает ресурсов для постройки.");return;}const x=Math.round((player.x+Math.sin(player.yaw)*4)/2)*2,z=Math.round((player.z-Math.cos(player.yaw)*4)/2)*2;if(Math.hypot(x,z)>66){msg("Слишком близко к берегу для строительства.");return;}player.inv.wood-=cost.wood;player.inv.stone-=cost.stone;structures.push({type,x,z,yaw:player.yaw});buildWorld();msg("Построено: "+(type==="foundation"?"фундамент":type==="wall"?"стена":"костёр"));save();}
+function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
+else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}save();}
+function attack(){if(attackCooldown>0)return;attackCooldown=.48;const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
+if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const damage=player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
+function action(a){if(a==="axe")craftAxe();else if(a==="foundation"||a==="wall"||a==="fire")build(a);else if(a==="eat")eat();else if(a==="attack")attack();else if(a==="save")save();}
+document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(b.dataset.a)));
+function press(code){if(!pressed.has(code))return false;pressed.delete(code);return true;}
+function clampPlayer(){const r=Math.hypot(player.x,player.z);if(r>68){player.x*=68/r;player.z*=68/r;}}
+function randomEvent(){const pick=Math.floor(rnd()*4);if(pick===0){const a=rnd()*Math.PI*2,r=17+rnd()*12;supply={x:player.x+Math.cos(a)*r,z:player.z+Math.sin(a)*r,active:true};if(Math.hypot(supply.x,supply.z)>63){supply.x*=.8;supply.z*=.8;}eventName="Сброс снабжения";msg("СЛУЧАЙНОЕ СОБЫТИЕ: замечен ящик снабжения! Ищи метку в стороне от себя.");buildWorld();}
+else if(pick===1){for(let i=0;i<2;i++){const a=rnd()*Math.PI*2,r=15+rnd()*5;mobs.push({id:1000+Math.floor(rnd()*100000),type:"wolf",x:player.x+Math.cos(a)*r,z:player.z+Math.sin(a)*r,yaw:0,hp:55,speed:2.8,think:0,attack:0,alive:true});}eventName="Волчья стая";msg("СЛУЧАЙНОЕ СОБЫТИЕ: поблизости появилась волчья стая!");buildMobs();}
+else if(pick===2){weather="storm";weatherLeft=24;eventName="Гроза";msg("СЛУЧАЙНОЕ СОБЫТИЕ: начинается гроза. Следи за жаждой.");}
+else{for(let i=0;i<5;i++){const a=rnd()*Math.PI*2,r=10+rnd()*45,x=Math.cos(a)*r,z=Math.sin(a)*r;nodes.push({id:5000+Math.floor(rnd()*100000),type:rnd()<.5?"rock":"tree",x,z,hp:4});}eventName="Богатая жила";msg("СЛУЧАЙНОЕ СОБЫТИЕ: найдены новые залежи ресурсов!");buildWorld();}
+eventTimer=52+rnd()*35;}
+function updateMobs(dt){let changed=false;for(const m of mobs){if(!m.alive)continue;m.attack=Math.max(0,m.attack-dt);m.think-=dt;const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);let vx=0,vz=0;
+if(m.type==="wolf"&&d<21){vx=dx/(d||1);vz=dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
+else if(m.type==="boar"&&d<9){vx=dx/(d||1);vz=dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
+else if(m.type==="deer"&&d<14){vx=-dx/(d||1);vz=-dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
+else{if(m.think<=0){m.wander=(rnd()-.5)*Math.PI*2;m.think=2+rnd()*4;}m.yaw=m.wander;vx=Math.sin(m.yaw);vz=-Math.cos(m.yaw);}
+const moving=(m.type==="wolf"&&d<21)||(m.type==="boar"&&d<9)||(m.type==="deer"&&d<14)||m.think>0;
+if(moving){const speed=m.type==="wolf"?2.8:m.type==="deer"?3.8:2.1;m.x+=vx*speed*dt;m.z+=vz*speed*dt;if(Math.hypot(m.x,m.z)>66){m.x*=.98;m.z*=.98;}}
+if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));m.attack=1.25;msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");}
 }
-survivalClock+=dt;if(survivalClock>10){survivalClock=0;for(const p of players){p.hunger=Math.max(0,p.hunger-.55);p.thirst=Math.max(0,p.thirst-.8);if(p.hunger===0||p.thirst===0)p.hp=Math.max(10,p.hp-.7);}}
+if(changed)buildMobs();}
+function update(dt){if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*4.5*dt;player.z-=Math.cos(player.yaw)*4.5*dt;}
+if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*4.5*dt;player.z+=Math.cos(player.yaw)*4.5*dt;}
+if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*4.5*dt;player.z-=Math.sin(player.yaw)*4.5*dt;}
+if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*4.5*dt;player.z+=Math.sin(player.yaw)*4.5*dt;}
+if(keys.has("ShiftLeft")||keys.has("ShiftRight")){const boost=2.1;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*boost*dt;player.z-=Math.cos(player.yaw)*boost*dt;}if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*boost*dt;player.z+=Math.cos(player.yaw)*boost*dt;}}
+clampPlayer();
+if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
+attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);
+survivalClock+=dt;if(survivalClock>10){survivalClock=0;player.hunger=Math.max(0,player.hunger-.65);player.thirst=Math.max(0,player.thirst-(weather==="storm"?1.5:.85));if(player.hunger===0||player.thirst===0)player.hp=Math.max(0,player.hp-1.2);}
+eventTimer-=dt;if(eventTimer<=0)randomEvent();if(weatherLeft>0){weatherLeft-=dt;if(weatherLeft<=0){weather="clear";eventName="Погода успокоилась";msg("Гроза закончилась.");}}
+if(supply&&supply.active){supply.ttl=(supply.ttl||75)-dt;if(supply.ttl<=0){supply.active=false;buildWorld();msg("Ящик снабжения исчез.");}}
 }
-let survivalClock=0;
-function renderPlayer(p,index,w,h){const eye=[p.x,terrainY(p.x,p.z)+1.62,p.z],forward=[Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]];
-const proj=perspective(1.12,w/h,.08,220),view=lookAt(eye,center,[0,1,0]),vp=multiply(proj,view);gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
-bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);
-bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);}
-function updateHud(){const labels=["p1tag","p2tag"];for(let i=0;i<2;i++){const p=players[i],inv=p.inv;document.getElementById(labels[i]).innerHTML="<b>ИГРОК "+(i+1)+"</b><br>❤ "+Math.round(p.hp)+" · Голод "+Math.round(p.hunger)+" · Вода "+Math.round(p.thirst)+"<br>🪵 "+inv.wood+" · Камень "+inv.stone+" · Ягоды "+inv.berries+(p.axe?" · Топор":"");}
-statusEl.textContent="Остров 144 × 144 м · "+nodes.filter(n=>n.hp>0).length+" ресурсов · "+structures.length+" построек";}
-function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);const dpr=Math.min(window.devicePixelRatio||1,1.6),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-gl.clearColor(.39,.62,.72,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);const half=Math.floor(w/2);
-gl.viewport(0,0,half,h);gl.scissor(0,0,half,h);renderPlayer(players[0],0,half,h);
-gl.viewport(half,0,w-half,h);gl.scissor(half,0,w-half,h);renderPlayer(players[1],1,w-half,h);gl.disable(gl.SCISSOR_TEST);
-if(now-lastHud>250){updateHud();lastHud=now;}requestAnimationFrame(frame);}
-let lastFrame=performance.now(),lastHud=0;requestAnimationFrame(frame);setInterval(()=>{try{localStorage.setItem("rustIslandCoopSave",JSON.stringify({players,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
-window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandCoopSave",JSON.stringify({players,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
+function updateMobsBuffer(){buildMobs();}
+function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+const fog=weather==="storm"?[.12,.18,.23]:[.40,.61,.70];gl.uniform3fv(uFog,new Float32Array(fog));gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+const eye=[player.x,terrainY(player.x,player.z)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
+bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);
+if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
+}
+let lastFrame=performance.now(),lastHud=0;
+function updateHud(scale,w,h){playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · Каменный топор":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · Рендер: "+w+"×"+h;statusEl.textContent="Остров · WebGL · Full HD до 1920×1080";}
+function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(Math.floor(now/140)%2===0)updateMobsBuffer();render(now);requestAnimationFrame(frame);}
+document.querySelectorAll("button[data-a]").forEach(b=>b.addEventListener("click",()=>action(b.dataset.a)));
+requestAnimationFrame(frame);setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
+window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
-statusEl.textContent="Остров готов · локальная игра на двоих";
-msg("Добро пожаловать на остров! Игрок 1: WASD, игрок 2: стрелки.");
+statusEl.textContent="Остров загружен · одиночный режим";msg("Ты один на острове. Найди ресурсы, остерегайся волков и следи за событиями.");
 })();
 </script>
 </body>
