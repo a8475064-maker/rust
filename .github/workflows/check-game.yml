@@ -47,9 +47,9 @@ jobs:
 
           required_hooks = [
               "function startGameLoading", "function buildHeldTool",
-              "function nearestWorkbench", "function interact()",
+              "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
               "function craftRecipe", 'setInventoryTab("craft")',
-              'startSwing(.55,"consume")'
+              'startSwing(.72,"consume")'
           ]
           missing = [item for item in required_hooks if item not in html]
           if missing:
