@@ -885,11 +885,11 @@ bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terr
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 window.__rustOceanPreview=function(){
- const ox=player.x,oz=player.z,oldCold=player.cold,oldHp=player.hp;
- player.x=-200;player.z=0;player.cold=0;
+ const ox=player.x,oz=player.z,oldCold=player.cold,oldHp=player.hp,oldDamageClock=coldDamageClock;
+ player.x=-200;player.z=0;player.cold=0;coldDamageClock=0;
  const water=isColdOcean();updateColdExposure(2);
  const result={ocean:water,cold:player.cold,drinkRejected:(()=>{interact();return feed.textContent.includes("пить")||feed.textContent.includes("пресную");})()};
- player.x=ox;player.z=oz;player.cold=oldCold;player.hp=oldHp;updateHud(1,canvas.width,canvas.height);
+ player.x=ox;player.z=oz;player.cold=oldCold;player.hp=oldHp;coldDamageClock=oldDamageClock;updateHud(1,canvas.width,canvas.height);
  return result;
 };
 window.__rustSetToolPreview=function(progress){
