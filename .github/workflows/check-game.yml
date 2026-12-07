@@ -1,4 +1,4 @@
-name: Validate game JavaScript
+name: Validate game JavaScript and browser
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  syntax:
+  syntax-and-html:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,3 +28,135 @@ jobs:
           NODE
       - name: Check JavaScript syntax
         run: node --check /tmp/game-inline.js
+      - name: Check required UI and interaction hooks
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from collections import Counter
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          required_ids = [
+              "gl", "loadingScreen", "loadFill", "loadLine", "loadPercent",
+              "interactPrompt", "inventoryPanel", "invCraft", "benchList",
+              "recipeList", "hotbar"
+          ]
+          missing = [item for item in required_ids if f'id="{item}"' not in html]
+          if missing:
+              raise SystemExit("Missing required UI ids: " + ", ".join(missing))
+
+          required_hooks = [
+              "function startGameLoading", "function buildHeldTool",
+              "function nearestWorkbench", "function interact()",
+              "function craftRecipe", 'setInventoryTab("craft")',
+              'startSwing(.55,"consume")'
+          ]
+          missing = [item for item in required_hooks if item not in html]
+          if missing:
+              raise SystemExit("Missing required game hooks: " + ", ".join(missing))
+
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key == "id":
+                          self.ids.append(value)
+
+          parser = IdParser()
+          parser.feed(html)
+          duplicates = [name for name, count in Counter(parser.ids).items() if count > 1]
+          if duplicates:
+              raise SystemExit("Duplicate static HTML ids: " + ", ".join(duplicates))
+          print("HTML ids, loading UI, tool animations and workbench hooks verified.")
+          PY
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Start local game server
+        run: |
+          python3 -m http.server 8765 >/tmp/rust-http.log 2>&1 &
+          echo $! >/tmp/rust-http.pid
+      - name: Verify startup, WebGL, inventory and workbench interaction
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({
+              headless: true,
+              args: [
+                '--enable-webgl',
+                '--use-gl=angle',
+                '--use-angle=swiftshader',
+                '--enable-unsafe-swiftshader',
+                '--ignore-gpu-blocklist',
+                '--disable-dev-shm-usage'
+              ]
+            });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.message));
+            await page.addInitScript(() => {
+              localStorage.setItem('rustIslandSoloSave', JSON.stringify({
+                player: {
+                  x: 0, z: 8, yaw: 0, pitch: 0, hp: 100, hunger: 100, thirst: 100,
+                  inv: { wood: 100, stone: 60, berries: 5, meat: 5, hide: 0, copper: 25, iron: 35, sulfur: 20, silver: 20, coal: 5 },
+                  axe: true,
+                  tools: { pickaxe: false, metalAxe: false, metalPickaxe: false, spear: false, steelAxe: false, steelPickaxe: false }
+                },
+                nodes: [],
+                structures: [{ type: 'bench1', x: 0, z: 8, yaw: 0, charge: 0, powered: false }]
+              }));
+            });
+            await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'domcontentloaded' });
+            await page.locator('#loadingScreen').waitFor({ state: 'detached', timeout: 20000 });
+            const canvas = await page.locator('#gl').evaluate(el => ({
+              width: el.width, height: el.height,
+              webgl: !!(el.getContext('webgl') || el.getContext('experimental-webgl'))
+            }));
+            if (!canvas.webgl || canvas.width < 100 || canvas.height < 100) {
+              throw new Error('WebGL canvas did not initialize: ' + JSON.stringify(canvas));
+            }
+            await page.locator('button[data-a="inventory"]').click();
+            if (!(await page.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
+              throw new Error('Inventory button did not open the inventory');
+            }
+            await page.locator('[data-invtab="benches"]').click();
+            if (!(await page.locator('#benchList').innerText()).includes('Верстак I')) {
+              throw new Error('Workbench panel did not render');
+            }
+            await page.locator('#invClose').click();
+            await page.keyboard.press('e');
+            await page.waitForFunction(() => {
+              const panel = document.getElementById('inventoryPanel');
+              return panel && panel.classList.contains('open') &&
+                document.getElementById('invCraft').style.display === 'block';
+            }, null, { timeout: 5000 });
+            if (!(await page.locator('#craftTier').innerText()).includes('Верстак I')) {
+              throw new Error('E interaction did not open the nearby workbench');
+            }
+            const pickaxe = page.locator('[data-recipe="pickaxe"]');
+            if (!(await pickaxe.isEnabled())) throw new Error('Starter workbench did not unlock the basic pickaxe');
+            await pickaxe.click();
+            await page.locator('[data-invtab="items"]').click();
+            if (!(await page.locator('#invGrid').innerText()).includes('Каменная кирка')) {
+              throw new Error('Crafting a pickaxe did not add it to inventory');
+            }
+            if (pageErrors.length) throw new Error('Browser JavaScript errors: ' + pageErrors.join(' | '));
+            console.log('Browser smoke test passed:', JSON.stringify(canvas), 'inventory, workbench E interaction and pickaxe craft OK.');
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
