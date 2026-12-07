@@ -178,7 +178,7 @@ function closeLoading(){if(!loadingScreen)return;loadingScreen.classList.add("lo
 const gl=canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"});
 if(!gl){statusEl.textContent="WebGL недоступен";setLoadingProgress(100,"WEBGL НЕ ДОСТУПЕН · ВКЛЮЧИТЕ АППАРАТНОЕ УСКОРЕНИЕ");if(loadPercent)loadPercent.textContent="ERR";return;}
 const vs="precision mediump float;attribute vec3 aPos;attribute vec3 aColor;attribute vec3 aNormal;attribute float aMat;uniform mat4 uVP;uniform float uTime;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;void main(){vec3 p0=aPos;vWater=1.0-step(0.018,abs(aPos.y+2.25));float wave=sin(aPos.x*.14+uTime*1.15)*cos(aPos.z*.12-uTime*.9);p0.y+=vWater*wave*.12;vec4 p=uVP*vec4(p0,1.0);gl_Position=p;vColor=aColor;vWorld=p0;vNormal=aNormal;vMat=aMat;vDepth=p.w;}";
-const fs="precision mediump float;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;uniform vec3 uFog;uniform float uTime;uniform sampler2D uOreTex;float hash21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}vec3 oreSample(vec2 p,vec2 cell){vec2 q=(cell+vec2(.018)+fract(p)*.964)/vec2(3.0,2.0);return texture2D(uOreTex,q).rgb;}void main(){float f=smoothstep(88.0,202.0,vDepth);vec3 base=vColor;vec2 p=vWorld.xz;float broad=noise21(p*2.7);float fine=noise21(p*22.0);float pores=noise21(p*68.0);float greenMask=step(vColor.r*1.34,vColor.g)*step(vColor.b*1.2,vColor.g);float sandMask=(1.0-greenMask)*step(.39,vColor.g)*step(vColor.g*1.06,vColor.r)*step(vColor.b*1.32,vColor.g);float grayMask=1.0-clamp((abs(vColor.r-vColor.g)+abs(vColor.g-vColor.b))*5.0,0.0,1.0);float woodMask=(1.0-greenMask)*(1.0-sandMask)*(1.0-grayMask)*step(vColor.g*.95,vColor.r)*(1.0-step(.72,vColor.r));float leafSpeck=step(.73,fine)*greenMask;base*=1.0+(broad-.5)*.24+(fine-.5)*.10;base=mix(base,base*vec3(.58,.72,.48),leafSpeck*.38);float grain=sin((vWorld.y*17.0+vWorld.x*3.2+vWorld.z*2.1)+broad*3.0);base*=1.0-woodMask*(.11+.08*grain);base=mix(base,base*vec3(.72,.76,.8),grayMask*(.12+(broad-.5)*.2));base*=1.0-sandMask*.08;base*=1.0-(pores-.5)*.11;vec3 faceNormal=normalize(vNormal);float sunLight=max(dot(faceNormal,normalize(vec3(-.43,.82,.37))),0.0);float skyLight=clamp(faceNormal.y*.5+.5,0.0,1.0);base*=.91+sunLight*.20+skyLight*.055;base=mix(vec3(dot(base,vec3(.299,.587,.114))),base,1.10);base=pow(max(base,vec3(0.0)),vec3(.96));if(vMat>-.5){float id=clamp(floor(vMat+.5),0.0,5.0);vec2 cell=vec2(mod(id,3.0),floor(id/3.0));vec3 n=abs(normalize(vNormal));n/=max(n.x+n.y+n.z,.0001);vec3 tx=oreSample(vWorld.zy*.23,cell);vec3 ty=oreSample(vWorld.xz*.23,cell);vec3 tz=oreSample(vWorld.xy*.23,cell);vec3 oreCol=tx*n.x+ty*n.y+tz*n.z;float metal=(id<.5?.72:(id<1.5?.82:(id<2.5?.12:(id<3.5?.96:(id<4.5?.34:.08)))));float facetLight=.70+.32*max(max(vColor.r,vColor.g),vColor.b);base=oreCol*facetLight;float spec=pow(max(dot(normalize(vNormal),normalize(vec3(-.43,.82,.37))),0.0),mix(9.0,34.0,metal));base+=vec3(.19,.21,.23)*spec*metal*(.22+fine*.32);base*=.94+noise21(vWorld.xy*8.0)*.12;}if(vWater>.5){float ripple=sin(vWorld.x*.19+uTime*1.2)*cos(vWorld.z*.16-uTime*.9);float shine=smoothstep(.42,.94,ripple);float caustic=noise21(p*3.0+uTime*.08);base=mix(vec3(.006,.052,.12),vec3(.095,.30,.46),shine*.54);base+=vec3(.018,.055,.09)*(0.5+0.5*sin(vWorld.x*.31+vWorld.z*.21+uTime));base+=vec3(.035,.09,.15)*caustic*.25;}gl_FragColor=vec4(mix(base,uFog,f),1.0);}";
+const fs="precision mediump float;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;uniform vec3 uFog;uniform float uTime;uniform sampler2D uOreTex;float hash21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}vec3 oreSample(vec2 p,vec2 cell){vec2 q=(cell+vec2(.018)+fract(p)*.964)/vec2(3.0,2.0);return texture2D(uOreTex,q).rgb;}void main(){float f=smoothstep(88.0,202.0,vDepth);vec3 base=vColor;vec2 p=vWorld.xz;float broad=noise21(p*2.7);float fine=noise21(p*22.0);float pores=noise21(p*68.0);float greenMask=step(vColor.r*1.34,vColor.g)*step(vColor.b*1.2,vColor.g);float sandMask=(1.0-greenMask)*step(.39,vColor.g)*step(vColor.g*1.06,vColor.r)*step(vColor.b*1.32,vColor.g);float grayMask=1.0-clamp((abs(vColor.r-vColor.g)+abs(vColor.g-vColor.b))*5.0,0.0,1.0);float woodMask=(1.0-greenMask)*(1.0-sandMask)*(1.0-grayMask)*step(vColor.g*.95,vColor.r)*(1.0-step(.72,vColor.r));float leafSpeck=step(.73,fine)*greenMask;base*=1.0+(broad-.5)*.24+(fine-.5)*.10;base=mix(base,base*vec3(.58,.72,.48),leafSpeck*.38);float grain=sin((vWorld.y*17.0+vWorld.x*3.2+vWorld.z*2.1)+broad*3.0);base*=1.0-woodMask*(.11+.08*grain);base=mix(base,base*vec3(.72,.76,.8),grayMask*(.12+(broad-.5)*.2));base*=1.0-sandMask*.08;base*=1.0-(pores-.5)*.11;vec3 faceNormal=normalize(vNormal);float sunLight=max(dot(faceNormal,normalize(vec3(-.43,.82,.37))),0.0);float skyLight=clamp(faceNormal.y*.5+.5,0.0,1.0);base*=.91+sunLight*.20+skyLight*.055;base=mix(vec3(dot(base,vec3(.299,.587,.114))),base,1.10);base=pow(max(base,vec3(0.0)),vec3(.96));if(vMat>-.5){float id=clamp(floor(vMat+.5),0.0,5.0);vec2 cell=vec2(mod(id,3.0),floor(id/3.0));vec3 n=abs(normalize(vNormal));n/=max(n.x+n.y+n.z,.0001);vec3 tx=oreSample(vWorld.zy*.23,cell);vec3 ty=oreSample(vWorld.xz*.23,cell);vec3 tz=oreSample(vWorld.xy*.23,cell);vec3 oreCol=tx*n.x+ty*n.y+tz*n.z;float metal=(id<.5?.72:(id<1.5?.82:(id<2.5?.12:(id<3.5?.96:(id<4.5?.34:.08)))));float facetLight=.70+.32*max(max(vColor.r,vColor.g),vColor.b);base=mix(vColor,oreCol,.72)*facetLight;float spec=pow(max(dot(normalize(vNormal),normalize(vec3(-.43,.82,.37))),0.0),mix(9.0,34.0,metal));base+=vec3(.19,.21,.23)*spec*metal*(.22+fine*.32);base*=.94+noise21(vWorld.xy*8.0)*.12;}if(vWater>.5){float ripple=sin(vWorld.x*.19+uTime*1.2)*cos(vWorld.z*.16-uTime*.9);float shine=smoothstep(.42,.94,ripple);float caustic=noise21(p*3.0+uTime*.08);base=mix(vec3(.006,.052,.12),vec3(.095,.30,.46),shine*.54);base+=vec3(.018,.055,.09)*(0.5+0.5*sin(vWorld.x*.31+vWorld.z*.21+uTime));base+=vec3(.035,.09,.15)*caustic*.25;}gl_FragColor=vec4(mix(base,uFog,f),1.0);}";
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS)){statusEl.textContent="Ошибка связи шейдеров: "+(gl.getProgramInfoLog(program)||"неизвестная ошибка");return;}
@@ -209,7 +209,37 @@ function cylinder(out,x,y,z,r,h,color,sides){const n=Math.max(sides||10,10);for(
 function segment(out,a,b,rA,rB,color,sides){const d=norm(sub(b,a)),ref=Math.abs(d[1])<.9?[0,1,0]:[1,0,0],u=norm(cross(d,ref)),v=norm(cross(d,u)),n=sides||7;for(let i=0;i<n;i++){const q=i*Math.PI*2/n,q2=(i+1)*Math.PI*2/n,ring=(p,r,t)=>[p[0]+(u[0]*Math.cos(t)+v[0]*Math.sin(t))*r,p[1]+(u[1]*Math.cos(t)+v[1]*Math.sin(t))*r,p[2]+(u[2]*Math.cos(t)+v[2]*Math.sin(t))*r];quad(out,ring(a,rA,q),ring(a,rA,q2),ring(b,rB,q2),ring(b,rB,q),color);}}
 function ellipsoid(out,x,y,z,rx,ry,rz,color,sides,stacks){const ns=sides||8,nt=stacks||5;for(let j=0;j<nt;j++){const p0=Math.PI*j/nt,p1=Math.PI*(j+1)/nt;for(let i=0;i<ns;i++){const a=i*Math.PI*2/ns,b=(i+1)*Math.PI*2/ns,point=(p,t)=>[x+rx*Math.sin(p)*Math.cos(t),y+ry*Math.cos(p),z+rz*Math.sin(p)*Math.sin(t)],c1=color.map(v=>v*(.94+.08*Math.sin(i*2.2+j*1.7))),c2=color.map(v=>v*(.98+.07*Math.cos(i*1.8+j)));tri(out,point(p0,a),point(p1,a),point(p1,b),c1);tri(out,point(p0,a),point(p1,b),point(p0,b),c2);}}}
 function oreShard(out,x,y,z,r,h,color,phase){const sides=6,low=[],mid=[];for(let i=0;i<sides;i++){const a=i*Math.PI*2/sides+phase,rr=r*(.82+.18*Math.sin(i*7.13+phase*3.1));low.push([x+Math.cos(a)*rr,y,z+Math.sin(a)*rr]);const b=a+.10*Math.sin(i*4.3+phase);mid.push([x+Math.cos(b)*rr*.47,y+h*(.62+.12*Math.sin(i*3.7+phase)),z+Math.sin(b)*rr*.47]);}const tip=[x+Math.sin(phase*5)*r*.12,y+h,z+Math.cos(phase*4)*r*.12];for(let i=0;i<sides;i++){const j=(i+1)%sides,k=.72+.12*Math.sin(i*4.7+phase);const c1=color.map(v=>v*k),c2=color.map(v=>Math.min(1,v*(1.12+.10*Math.cos(i*3.2+phase))));tri(out,low[i],low[j],mid[j],c1);tri(out,low[i],mid[j],mid[i],color);tri(out,mid[i],mid[j],tip,c2);}}
-function oreDeposit(out,x,y,z,ore,id){const colors={copper:[.9,.36,.13],iron:[.62,.7,.78],sulfur:[1,.82,.1],silver:[.9,.96,1],coal:[.11,.13,.15]},ids={copper:0,iron:1,sulfur:2,silver:3,coal:4},c=colors[ore]||[.55,.55,.55],r=1.28+(id%4)*.16,stone=ore==="coal"?[.12,.14,.15]:ore==="iron"?[.2,.23,.26]:[.25,.28,.29];oreMaterial=5;cone(out,x,y+.05,z,r*1.12,.9,stone,10);cone(out,x-r*.42,y+.16,z+r*.16,r*.55,.56,[.34,.36,.35],9);cone(out,x+r*.38,y+.13,z-r*.18,r*.48,.48,[.29,.31,.31],9);oreMaterial=ids[ore]===undefined?5:ids[ore];const count=ore==="silver"?9:ore==="sulfur"?8:ore==="iron"?5:ore==="coal"?5:7,rad=ore==="silver"?.25:ore==="coal"?.46:ore==="sulfur"?.43:.37,hMul=ore==="silver"?1.28:ore==="sulfur"?1.18:ore==="coal"?.76:1;for(let i=0;i<count;i++){const a=i*Math.PI*2/count+(id%7)*.31,dist=r*(.36+.18*(i%3)),sx=x+Math.cos(a)*dist,sz=z+Math.sin(a)*dist,scale=.78+(i%3)*.2,height=(.9+(i%4)*.24)*hMul;oreShard(out,sx,y+.42+(i%2)*.08,sz,rad*scale,height,c,a);}oreMaterial=-1;}
+function oreDeposit(out,x,y,z,ore,id,hp){
+ const colors={copper:[.98,.43,.16],iron:[.72,.80,.86],sulfur:[1,.88,.18],silver:[.96,.99,1],coal:[.17,.20,.23]};
+ const ids={copper:0,iron:1,sulfur:2,silver:3,coal:4},c=colors[ore]||[.65,.65,.65];
+ const integrity=Math.max(.56,Math.min(1,(Number.isFinite(hp)?hp:3)/3));
+ const r=(1.22+(id%4)*.14)*(.82+.18*integrity);
+ const stone=ore==="coal"?[.15,.17,.19]:ore==="iron"?[.31,.34,.36]:ore==="copper"?[.34,.29,.24]:ore==="sulfur"?[.39,.34,.20]:[.36,.39,.42];
+ oreMaterial=5;
+ ellipsoid(out,x,y+.27,z,r*.96,.39*integrity,r*.78,stone,10,6);
+ cone(out,x-r*.31,y+.12,z+r*.12,r*.68,.56*integrity,stone.map(v=>v*.92),7);
+ cone(out,x+r*.34,y+.10,z-r*.16,r*.59,.49*integrity,stone.map(v=>Math.min(.8,v*1.12)),7);
+ ellipsoid(out,x+r*.05,y+.43,z-r*.30,r*.40,.20,r*.34,[.43,.45,.44],7,5);
+ oreMaterial=ids[ore]===undefined?5:ids[ore];
+ const count=ore==="silver"?10:ore==="sulfur"?9:ore==="copper"?8:7;
+ const rad=ore==="silver"?.27:ore==="coal"?.45:ore==="sulfur"?.47:ore==="copper"?.40:.42;
+ const hMul=ore==="silver"?1.42:ore==="sulfur"?1.30:ore==="copper"?1.18:ore==="coal"?.72:1.12;
+ for(let i=0;i<count;i++){
+  const a=i*2.399+(id%11)*.27,dist=r*(.20+.22*(i%4)/3);
+  const sx=x+Math.cos(a)*dist,sz=z+Math.sin(a)*dist;
+  const scale=(.78+(i%3)*.17)*(ore==="coal"?.94:1);
+  const height=(.72+(i%4)*.23)*hMul*integrity;
+  oreShard(out,sx,y+.38+(i%2)*.09*integrity,sz,rad*scale*integrity,height,c,a);
+ }
+ // Short mineral veins connect the crystal outcrops to the host rock.
+ for(let i=0;i<3;i++){
+  const a=i*2.094+(id%5)*.21,rr=r*.42;
+  const p1=[x+Math.cos(a)*rr,y+.43,z+Math.sin(a)*rr];
+  const p2=[x+Math.cos(a+.48)*rr*1.46,y+.46,z+Math.sin(a+.48)*rr*1.46];
+  segment(out,p1,p2,.035,.018,c.map(v=>Math.min(1,v*1.08)),6);
+ }
+ oreMaterial=-1;
+}
 function upload(buf,data,dynamic){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return data.length/10;}
 function bindBuffer(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);const stride=40;gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,stride,0);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,stride,12);gl.enableVertexAttribArray(aNormal);gl.vertexAttribPointer(aNormal,3,gl.FLOAT,false,stride,24);gl.enableVertexAttribArray(aMat);gl.vertexAttribPointer(aMat,1,gl.FLOAT,false,stride,36);}
 function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
@@ -436,7 +466,7 @@ else if(oak){ellipsoid(out,n.x-.62,y+2.08,n.z+.08,.88,.92,.82,leaf,8,6);ellipsoi
 else if(red){for(let k=0;k<4;k++){const yy=y+2.0+k*.62,rr=1.48-k*.24;cone(out,n.x,yy,n.z,rr,1.12-k*.12,leaf.map((v,i)=>Math.min(.8,v+(i===1?k*.012:0))),10);}ellipsoid(out,n.x,y+4.0,n.z,.54,.48,.54,[.18,.38,.16],8,5);}
 else{for(let k=0;k<4;k++){const yy=y+.55+k*.70,rr=1.34-k*.24;cone(out,n.x,yy,n.z,rr,1.18,[leaf[0]+k*.012,leaf[1]+k*.025,leaf[2]+k*.012],12);for(let j=0;j<3;j++){const a=j*2.094+k*.72;ellipsoid(out,n.x+Math.cos(a)*rr*.47,yy+.40,n.z+Math.sin(a)*rr*.47,.42-k*.045,.46-k*.04,.40-k*.04,[leaf[0]+.025,leaf[1]+.045,leaf[2]+.025],7,5);}}}}
 else if(n.type==="rock"){const r=.65+(n.id%4)*.16;box(out,n.x,y+.38,n.z,r*1.55,.76,r*1.3,[.39,.42,.43]);cone(out,n.x,y+.64,n.z,r*.9,.53,[.48,.5,.5],7);}
-else if(n.type==="ore"){oreDeposit(out,n.x,y,n.z,n.ore,n.id);}
+else if(n.type==="ore"){oreDeposit(out,n.x,y,n.z,n.ore,n.id,n.hp);}
 else{box(out,n.x,y+.3,n.z,.95,.56,.82,[.18,.36,.15]);cone(out,n.x,y+.43,n.z,.57,.72,[.25,.48,.19],7);}}
 for(const d of decor){const y=terrainY(d.x,d.z);if(d.type==="grass"){for(let k=0;k<3;k++){const a=k*2.1;tri(out,[d.x,y,d.z],[d.x+Math.cos(a)*.12,y+d.size*.65,d.z+Math.sin(a)*.12],[d.x+Math.cos(a+1.4)*.12,y+d.size*.65,d.z+Math.sin(a+1.4)*.12],[.19,.39,.14]);}}
 else if(d.type==="flower"){cylinder(out,d.x,y,d.z,.035,d.size*.65,[.16,.35,.12],4);cone(out,d.x,y+d.size*.55,d.z,.14,.12,[.85,.64,.22],6);}
@@ -512,6 +542,21 @@ function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,
 function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformedMob(out,tmp,m);}
 function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformedMob(out,tmp,m);}
 function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformedMob(out,tmp,m);}
+function mobHeadShape(out,m,tmp,pose){
+ const p=pose.pivot,cy=Math.cos(pose.yaw||0),sy=Math.sin(pose.yaw||0),cp=Math.cos(pose.pitch||0),sp=Math.sin(pose.pitch||0),rot=[];
+ for(let i=0;i<tmp.length;i+=10){
+  const x=tmp[i]-p[0],y=tmp[i+1]-p[1],z=tmp[i+2]-p[2];
+  const hx=x*cy+z*sy,hz=-x*sy+z*cy,hy=y*cp-hz*sp,hz2=y*sp+hz*cp;
+  rot.push(p[0]+hx,p[1]+hy,p[2]+hz2,tmp[i+3],tmp[i+4],tmp[i+5],tmp[i+6],tmp[i+7],tmp[i+8],tmp[i+9]);
+ }
+ transformedMob(out,rot,m);
+}
+function mobHeadBall(out,m,x,y,z,rx,ry,rz,color,pose,detail){
+ const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);mobHeadShape(out,m,tmp,pose);
+}
+function mobHeadLine(out,m,a,b,r1,r2,color,pose,detail){
+ const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);mobHeadShape(out,m,tmp,pose);
+}
 function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){
  const gait=m.movingBlend||0;
  const stride=Math.sin(phase)*.34*gait;
@@ -577,20 +622,25 @@ function buildMobs(){
   const fur=wolf?[.34,.37,.38]:deer?[.53,.34,.18]:[.30,.22,.14];
   const light=wolf?[.48,.50,.50]:deer?[.68,.48,.29]:[.42,.31,.20];
   const dark=[fur[0]*.58,fur[1]*.55,fur[2]*.52],hoof=deer?[.17,.14,.12]:[.12,.11,.10];
+  const alertLook=m.aggro?Math.sin((m.animTime||0)*3.8)*.10:0;
+  const headYaw=Math.sin((m.animTime||0)*.72+(m.id||0)*.31)*.075+alertLook;
+  const headPitch=Math.sin((m.animTime||0)*1.28+(m.id||0)*.17)*.035+(m.aggro?-.045:Math.sin((m.animTime||0)*.43)*.025);
+  const headPose={pivot:[0,(wolf?1.04:deer?1.48:.76)+bodyBob-(deer?headNod*.65:0),wolf?-.79:deer?-.69:-.81],yaw:headYaw,pitch:headPitch};
   if(wolf){
    mobBall(out,m,0,.79+bodyBob,0,.40,.35,.70,fur,12);
    mobBall(out,m,0,.82+bodyBob,-.37,.35,.34,.42,light,10);
    mobBall(out,m,0,.78+bodyBob,.44,.35,.29,.35,dark,10);
    mobBall(out,m,0,.56+bodyBob,.02,.28,.16,.37,dark,9);
    mobLine(out,m,[0,.91+bodyBob,-.42],[0,1.03+bodyBob-headNod*.25,-.70],.22,.16,fur,9);
-   mobBall(out,m,0,1.04+bodyBob-headNod*.65,-.79,.25,.22,.32,light,11);
-   mobBall(out,m,0,.97+bodyBob-headNod*.65,-1.00,.15,.115,.24,[.47,.45,.42],9);
-   mobBall(out,m,0,.968+bodyBob-headNod*.65,-1.205,.072,.062,.07,[.055,.06,.06],8);
-   mobBall(out,m,0,.89+bodyBob-headNod*.65,-.97,.13,.055,.18,[.20,.20,.19],8);
+   mobHeadBall(out,m,0,1.04+bodyBob-headNod*.65,-.79,.25,.22,.32,light,headPose,11);
+   mobHeadBall(out,m,0,.97+bodyBob-headNod*.65,-1.00,.15,.115,.24,[.47,.45,.42],headPose,9);
+   mobHeadBall(out,m,0,.968+bodyBob-headNod*.65,-1.205,.072,.062,.07,[.055,.06,.06],headPose,8);
+   mobHeadBall(out,m,0,.89+bodyBob-headNod*.65,-.97,.13,.055,.18,[.20,.20,.19],headPose,8);
+   const earFlick=Math.sin((m.animTime||0)*5.1+(m.id||0))*.035;
    for(const side of[-1,1]){
-    mobLine(out,m,[side*.145,1.17+bodyBob-headNod*.65,-.67],[side*.19,1.40+bodyBob-headNod*.65,-.73],.105,.018,dark,8);
-    mobBall(out,m,side*.174,1.20+bodyBob-headNod*.65,-.77,.048,.045,.035,[.92,.70,.24],8);
-    mobBall(out,m,side*.178,1.20+bodyBob-headNod*.65,-.80,.018,.026,.018,[.035,.035,.03],7);
+    mobHeadLine(out,m,[side*.145,1.17+bodyBob-headNod*.65,-.67],[side*(.19+earFlick),1.40+bodyBob-headNod*.65,-.73],.105,.018,dark,headPose,8);
+    mobHeadBall(out,m,side*.174,1.20+bodyBob-headNod*.65,-.77,.048,.045,.035,[.92,.70,.24],headPose,8);
+    mobHeadBall(out,m,side*.178,1.20+bodyBob-headNod*.65,-.80,.018,.026,.018,[.035,.035,.03],headPose,7);
    }
    const wag=Math.sin((m.animTime||0)*5.5)*(.13+.06*blend);
    mobLine(out,m,[0,.90+bodyBob,.60],[wag,.83+bodyBob,.94],.105,.07,dark,8);
@@ -606,22 +656,22 @@ function buildMobs(){
    mobBall(out,m,0,.94+bodyBob,-.35,.32,.36,.33,[.62,.40,.22],10);
    mobBall(out,m,0,.60+bodyBob,.03,.24,.14,.39,[.40,.25,.15],8);
    mobLine(out,m,[0,.96+bodyBob,-.42],[0,1.43+bodyBob-headNod*.25,-.62],.19,.105,light,10);
-   mobBall(out,m,0,1.48+bodyBob-headNod*.65,-.69,.18,.20,.24,[.65,.45,.26],11);
-   mobBall(out,m,0,1.41+bodyBob-headNod*.65,-.87,.125,.11,.22,[.70,.52,.33],9);
-   mobBall(out,m,0,1.41+bodyBob-headNod*.65,-1.045,.075,.065,.075,[.075,.055,.045],8);
-   mobBall(out,m,0,1.34+bodyBob-headNod*.65,-.88,.085,.035,.14,[.36,.22,.14],8);
+   mobHeadBall(out,m,0,1.48+bodyBob-headNod*.65,-.69,.18,.20,.24,[.65,.45,.26],headPose,11);
+   mobHeadBall(out,m,0,1.41+bodyBob-headNod*.65,-.87,.125,.11,.22,[.70,.52,.33],headPose,9);
+   mobHeadBall(out,m,0,1.41+bodyBob-headNod*.65,-1.045,.075,.065,.075,[.075,.055,.045],headPose,8);
+   mobHeadBall(out,m,0,1.34+bodyBob-headNod*.65,-.88,.085,.035,.14,[.36,.22,.14],headPose,8);
    for(const side of[-1,1]){
-    mobLine(out,m,[side*.15,1.53+bodyBob-headNod*.65,-.58],[side*.29,1.61+bodyBob-headNod*.65,-.58],.065,.018,[.54,.36,.20],7);
-    mobBall(out,m,side*.135,1.50+bodyBob-headNod*.65,-.82,.028,.027,.025,[.10,.075,.045],7);
-    mobLine(out,m,[side*.10,1.58+bodyBob-headNod*.65,-.66],[side*.19,1.91+bodyBob-headNod*.65,-.69],.048,.025,[.57,.43,.28],7);
-    mobLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.31,2.00+bodyBob-headNod*.65,-.66],.028,.012,[.57,.43,.28],7);
-    mobLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.17,2.04+bodyBob-headNod*.65,-.73],.025,.012,[.57,.43,.28],7);
-    mobLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.37,1.98+bodyBob-headNod*.65,-.64],.021,.010,[.57,.43,.28],6);
-    mobLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.26,2.08+bodyBob-headNod*.65,-.70],.020,.009,[.57,.43,.28],6);
+    mobHeadLine(out,m,[side*.15,1.53+bodyBob-headNod*.65,-.58],[side*.29,1.61+bodyBob-headNod*.65,-.58],.065,.018,[.54,.36,.20],headPose,7);
+    mobHeadBall(out,m,side*.135,1.50+bodyBob-headNod*.65,-.82,.028,.027,.025,[.10,.075,.045],headPose,7);
+    mobHeadLine(out,m,[side*.10,1.58+bodyBob-headNod*.65,-.66],[side*.19,1.91+bodyBob-headNod*.65,-.69],.048,.025,[.57,.43,.28],headPose,7);
+    mobHeadLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.31,2.00+bodyBob-headNod*.65,-.66],.028,.012,[.57,.43,.28],headPose,7);
+    mobHeadLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.17,2.04+bodyBob-headNod*.65,-.73],.025,.012,[.57,.43,.28],headPose,7);
+    mobHeadLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.37,1.98+bodyBob-headNod*.65,-.64],.021,.010,[.57,.43,.28],headPose,6);
+    mobHeadLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.26,2.08+bodyBob-headNod*.65,-.70],.020,.009,[.57,.43,.28],headPose,6);
    }
-   const tail=Math.sin((m.animTime||0)*4.0)*.06;
-   mobLine(out,m,[0,.98+bodyBob,.61],[0,.91+bodyBob,.80],.07,.045,light,7);
-   mobBall(out,m,tail,.88+bodyBob,.84,.09,.07,.10,[.86,.79,.66],8);
+   const tail=Math.sin((m.animTime||0)*3.8)*(.045+.025*blend);
+   mobLine(out,m,[0,.98+bodyBob,.61],[tail,.91+bodyBob,.80],.07,.045,light,7);
+   mobBall(out,m,tail*1.55,.88+bodyBob,.84,.09,.07,.10,[.86,.79,.66],8);
    for(const x of[-1,1])for(const z of[-1,1]){
     const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);
     mobLeg(out,m,x*.19,z*.43,legPhase,.075,.052,light,hoof);
@@ -630,15 +680,17 @@ function buildMobs(){
    mobBall(out,m,0,.71+bodyBob,0,.44,.39,.68,fur,11);
    mobBall(out,m,0,.73+bodyBob,-.47,.39,.36,.43,light,10);
    mobBall(out,m,0,.65+bodyBob,.49,.40,.34,.35,dark,9);
-   mobBall(out,m,0,.76+bodyBob,-.81,.27,.25,.29,[.36,.27,.18],10);
-   mobBall(out,m,0,.62+bodyBob,-1.00,.20,.14,.22,[.16,.12,.09],9);
-   mobBall(out,m,0,.63+bodyBob,-1.18,.12,.085,.10,[.08,.065,.05],8);
+   mobHeadBall(out,m,0,.76+bodyBob,-.81,.27,.25,.29,[.36,.27,.18],headPose,10);
+   mobHeadBall(out,m,0,.62+bodyBob,-1.00,.20,.14,.22,[.16,.12,.09],headPose,9);
+   mobHeadBall(out,m,0,.63+bodyBob,-1.18,.12,.085,.10,[.08,.065,.05],headPose,8);
    for(const side of[-1,1]){
-    mobLine(out,m,[side*.17,.91+bodyBob,-.75],[side*.24,1.13+bodyBob,-.82],.09,.015,dark,7);
-    mobBall(out,m,side*.18,.82+bodyBob,-.91,.035,.03,.025,[.84,.62,.2],7);
-    mobLine(out,m,[side*.12,.91+bodyBob,-.55],[side*.24,1.03+bodyBob,-.62],.045,.012,[.74,.72,.68],6);
+    mobHeadLine(out,m,[side*.17,.91+bodyBob,-.75],[side*.24,1.13+bodyBob,-.82],.09,.015,dark,headPose,7);
+    mobHeadBall(out,m,side*.18,.82+bodyBob,-.91,.035,.03,.025,[.84,.62,.2],headPose,7);
+    mobHeadLine(out,m,[side*.12,.91+bodyBob,-.55],[side*.24,1.03+bodyBob,-.62],.045,.012,[.74,.72,.68],headPose,6);
    }
-   mobLine(out,m,[0,.88+bodyBob,.58],[.05+Math.sin((m.animTime||0)*4)*.05,.79+bodyBob,.91],.10,.025,dark,7);
+   const tailWiggle=Math.sin((m.animTime||0)*5.2+(m.id||0))*.085;
+   mobLine(out,m,[0,.88+bodyBob,.58],[tailWiggle,.79+bodyBob,.91],.10,.025,dark,7);
+   mobLine(out,m,[tailWiggle,.79+bodyBob,.91],[tailWiggle*1.55,.73+bodyBob,1.08],.025,.012,dark,6);
    for(const x of[-1,1])for(const z of[-1,1]){
     const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);
     mobLeg(out,m,x*.26,z*.43,legPhase,.12,.085,fur,hoof);
@@ -824,7 +876,8 @@ function interact(){
   player.inv.berries+=stat.amount;n.hp=0;
   msg("Собрано ягод: +"+stat.amount);
  }
- if(n.hp<=0){n.respawnAt=resourceRespawnClock+(n.type==="bush"?34:78)+rnd()*38;buildWorld();}
+ if(n.hp<=0)n.respawnAt=resourceRespawnClock+(n.type==="bush"?34:78)+rnd()*38;
+ buildWorld();
  save();
 }
 function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();if(typeof renderInventory==="function")renderInventory();}
@@ -1294,6 +1347,14 @@ const eye=[player.x+Math.cos(player.yaw)*cameraSway,Math.max(terrainY(player.x,p
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);const heldCount=buildHeldTool(eye,forward,now);if(heldCount){bindBuffer(heldBuffer);gl.drawArrays(gl.TRIANGLES,0,heldCount);}
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
+window.__rustOrePreview=function(){
+ const types=["copper","iron","sulfur","silver","coal"],result={};
+ for(let i=0;i<types.length;i++){const data=[];oreDeposit(data,0,0,0,types[i],i+17,3);result[types[i]]={vertices:data.length/10,materialIds:[...new Set(Array.from({length:data.length/10},(_,k)=>data[k*10+9]).filter(v=>v>=0))]};}
+ return result;
+};
+window.__rustAnimalAnimationPreview=function(){
+ return mobs.filter(m=>m.alive&&m.type!=="bot").map(m=>({type:m.type,phase:Number((m.walkPhase||0).toFixed(2)),blend:Number((m.movingBlend||0).toFixed(2)),yaw:Number((m.yaw||0).toFixed(2)),headPose:Number((m.posePitch||0).toFixed(2)),tailTime:Number((m.animTime||0).toFixed(2))}));
+};
 window.__rustFarmStatsPreview=function(){
  return{hand:harvestStats("tree",0,false).amount,stoneAxe:harvestStats("tree",1,false).amount,
   ironAxe:harvestStats("tree",2,false).amount,steelAxe:harvestStats("tree",3,false).amount,
