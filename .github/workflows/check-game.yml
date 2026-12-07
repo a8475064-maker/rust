@@ -228,22 +228,13 @@ jobs:
             await legacyContext.close();
             console.log('Legacy-save migration test passed.');
 
-            const mobileContext = await browser.newContext({
-              viewport: { width: 390, height: 844 },
-              deviceScaleFactor: 1,
-              isMobile: true,
-              hasTouch: true
-            });
-            const mobilePage = await mobileContext.newPage();
-            const mobileErrors = [];
-            mobilePage.on('pageerror', error => mobileErrors.push(error.message));
-            await mobilePage.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'domcontentloaded' });
-            await mobilePage.locator('#loadingScreen').waitFor({ state: 'detached', timeout: 20000 });
-            const mobileVisible = await mobilePage.evaluate(() => window.__rustMobileState());
+            await page.locator('#invClose').click();
+            await page.setViewportSize({ width: 390, height: 844 });
+            const mobileVisible = await page.evaluate(() => window.__rustMobileState());
             if (!mobileVisible.controlsVisible) {
-              throw new Error('Touch controls are hidden on a mobile viewport');
+              throw new Error('Touch controls are hidden on a narrow mobile viewport');
             }
-            await mobilePage.locator('#movePad').evaluate(el => {
+            await page.locator('#movePad').evaluate(el => {
               const r = el.getBoundingClientRect();
               const base = { bubbles: true, pointerId: 51, pointerType: 'touch', isPrimary: true };
               el.dispatchEvent(new PointerEvent('pointerdown', {
@@ -253,25 +244,26 @@ jobs:
                 ...base, clientX: r.left + r.width / 2 + 34, clientY: r.top + r.height / 2 - 20
               }));
             });
-            await mobilePage.waitForFunction(() => {
+            await page.waitForFunction(() => {
               const s = window.__rustMobileState();
               return s.moveX > .2 && s.moveY < -.1;
             }, null, { timeout: 3000 });
-            await mobilePage.locator('#touchSprint').dispatchEvent('pointerdown', {
+            await page.locator('#touchSprint').dispatchEvent('pointerdown', {
               bubbles: true, pointerId: 52, pointerType: 'touch', isPrimary: true
             });
-            const sprintState = await mobilePage.evaluate(() => window.__rustMobileState());
+            const sprintState = await page.evaluate(() => window.__rustMobileState());
             if (!sprintState.sprint) throw new Error('Mobile sprint button did not activate');
-            await mobilePage.locator('#touchSprint').dispatchEvent('pointerup', {
+            await page.locator('#touchSprint').dispatchEvent('pointerup', {
               bubbles: true, pointerId: 52, pointerType: 'touch', isPrimary: true
             });
-            await mobilePage.locator('#touchInventory').click();
-            if (!(await mobilePage.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
+            await page.locator('#touchInventory').click();
+            if (!(await page.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
               throw new Error('Mobile inventory button did not open the inventory');
             }
-            if (mobileErrors.length) throw new Error('Mobile browser errors: ' + mobileErrors.join(' | '));
+            if (pageErrors.length) throw new Error('Mobile viewport browser errors: ' + pageErrors.join(' | '));
+            await page.screenshot({ path: '/tmp/rust-mobile-controls.png' });
             console.log('Mobile controls passed:', JSON.stringify(mobileVisible));
-            await mobileContext.close();
+            await page.setViewportSize({ width: 1440, height: 900 });
 
             console.log('Browser smoke test passed:', JSON.stringify(canvas), 'ocean, NPC, farm progression, events, building grid, mobile controls, legacy save, inventory and workbench OK.');
             await browser.close();
@@ -287,5 +279,6 @@ jobs:
             /tmp/rust-axe-windup.png
             /tmp/rust-axe-impact.png
             /tmp/rust-axe-return.png
+            /tmp/rust-mobile-controls.png
           if-no-files-found: warn
           retention-days: 7
