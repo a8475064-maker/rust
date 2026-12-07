@@ -937,11 +937,30 @@ bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terr
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 window.__rustOceanPreview=function(){
- const ox=player.x,oz=player.z,oldCold=player.cold,oldHp=player.hp,oldDamageClock=coldDamageClock;
- player.x=-200;player.z=0;player.cold=0;coldDamageClock=0;
- const water=isColdOcean();updateColdExposure(2);
- const result={ocean:water,cold:player.cold,drinkRejected:(()=>{interact();return feed.textContent.includes("пить")||feed.textContent.includes("пресную");})()};
- player.x=ox;player.z=oz;player.cold=oldCold;player.hp=oldHp;coldDamageClock=oldDamageClock;updateHud(1,canvas.width,canvas.height);
+ const saved={x:player.x,z:player.z,cold:player.cold,hp:player.hp,thirst:player.thirst,damageClock:coldDamageClock,feed:feed.textContent,structureCount:structures.length};
+ if(msg.timer)clearTimeout(msg.timer);
+ let result={ocean:false,cold:0,drinkRejected:false,thirstUnchanged:false,damageApplied:false,fireWarms:false};
+ try{
+  player.x=-200;player.z=0;player.cold=0;player.hp=100;player.thirst=57;coldDamageClock=0;
+  result.ocean=isColdOcean();
+  updateColdExposure(18);
+  result.cold=player.cold;
+  result.damageApplied=player.hp<100;
+  const thirstBefore=player.thirst;
+  interact();
+  result.drinkRejected=feed.textContent.includes("пить")||feed.textContent.includes("пресную");
+  result.thirstUnchanged=player.thirst===thirstBefore;
+  player.x=0;player.z=8;
+  const coldBeforeFire=player.cold;
+  structures.push({type:"fire",x:player.x,z:player.z});
+  updateColdExposure(1);
+  result.fireWarms=player.cold<coldBeforeFire;
+ }finally{
+  structures.length=saved.structureCount;
+  player.x=saved.x;player.z=saved.z;player.cold=saved.cold;player.hp=saved.hp;player.thirst=saved.thirst;coldDamageClock=saved.damageClock;
+  feed.textContent=saved.feed;
+  updateHud(1,canvas.width,canvas.height);
+ }
  return result;
 };
 window.__rustBotTargetPreview=function(){
