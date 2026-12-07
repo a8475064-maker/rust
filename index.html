@@ -582,7 +582,7 @@ function buildHeldTool(eye,forward,now){
  segment(local,[.43,-.43,.53],[.31,-.23,.80],.135,.105,skin,10);
  ellipsoid(local,.285,-.205,.855,.135,.105,.15,glove,10,7);
  if(isAxe||isPick||isSpear||isWood){
-  const grip=[.285,-.185,.865],end=[.12,.59,1.105];
+  const grip=[.285,-.185,.865],end=[.12,.405,1.005];
   segment(local,grip,end,.045,.052,isWood?[.39,.25,.14]:wood,10);
   // Fingers curl around the handle.
   segment(local,[.30,-.17,.91],[.20,-.11,.94],.043,.034,skin,8);
@@ -590,15 +590,15 @@ function buildHeldTool(eye,forward,now){
   segment(local,[.28,-.24,.90],[.20,-.22,.94],.037,.028,skin,8);
  }
  if(isAxe){
-  const zf=1.085,zb=1.165;
-  const outline=[[.105,.48,zf],[.02,.70,zf],[-.13,.84,zf],[-.38,.79,zf],[-.56,.64,zf],[-.58,.49,zf],[-.47,.34,zf],[-.25,.29,zf],[-.08,.39,zf]];
-  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.27,.56,zf];
+  const zf=1.005,zb=1.085;
+  const outline=[[.105,.24,zf],[.025,.355,zf],[-.105,.415,zf],[-.315,.385,zf],[-.455,.295,zf],[-.445,.195,zf],[-.325,.105,zf],[-.125,.135,zf],[.075,.17,zf]];
+  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.18,.25,zf];
   const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.51,.57,.60];
   for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.07*Math.sin(i*1.7))));
   for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.68));}
-  segment(local,[-.48,.43,1.084],[-.57,.59,1.084],.014,.009,[.96,.98,.99],6);
-  // Reinforced socket visible where the axe head meets the haft.
-  segment(local,[.055,.43,1.115],[.13,.63,1.115],.074,.065,[.25,.27,.28],8);
+  segment(local,[-.37,.16,1.004],[-.445,.265,1.004],.012,.008,[.96,.98,.99],6);
+  // Compact steel socket around the handle, fully inside the view.
+  segment(local,[.025,.15,1.045],[.13,.37,1.045],.058,.052,[.25,.27,.28],8);
  }else if(isPick){
   const metal=id==="steel_pickaxe"?[.84,.89,.92]:id==="metal_pickaxe"?[.66,.73,.77]:[.52,.58,.61];
   segment(local,[-.39,.61,1.10],[.39,.61,1.10],.040,.040,metal,9);
