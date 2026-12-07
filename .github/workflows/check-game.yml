@@ -130,6 +130,10 @@ jobs:
             if (!canvas.webgl || canvas.width < 100 || canvas.height < 100) {
               throw new Error('WebGL canvas did not initialize: ' + JSON.stringify(canvas));
             }
+            await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
+            await page.keyboard.press('f');
+            await page.waitForTimeout(170);
+            await page.screenshot({ path: '/tmp/rust-axe-swing.png' });
             await page.locator('button[data-a="inventory"]').click();
             if (!(await page.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
               throw new Error('Inventory button did not open the inventory');
@@ -160,3 +164,13 @@ jobs:
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+      - name: Upload visual smoke-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-visual-smoke
+          path: |
+            /tmp/rust-axe-idle.png
+            /tmp/rust-axe-swing.png
+          if-no-files-found: warn
+          retention-days: 7
