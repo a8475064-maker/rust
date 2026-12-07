@@ -686,6 +686,7 @@ if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 window.__rustSetToolPreview=function(progress){
  window.__rustToolForceProgress=Math.max(0,Math.min(1,Number(progress)||0));
+ toolAction="attack";
  window.__rustPosePreview=null;
  render(performance.now());
  return window.__rustPosePreview;
