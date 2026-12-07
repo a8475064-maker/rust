@@ -182,7 +182,157 @@ for(let i=0;i<26;i++){const p=randomLandPoint();nodes.push({id:id++,type:"bush",
 function initDecor(){decor.length=0;for(let i=0;i<760;i++){const p=randomLandPoint();decor.push({type:rnd()<.2?"flower":"grass",x:p.x,z:p.z,size:.5+rnd()*.9});}
 for(let i=0;i<65;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
 function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:0,brainTimer:.5+rnd()*3,wander:rnd()*Math.PI*2,state:rnd()<.48?"idle":"wander",vx:0,vz:0,walkPhase:rnd()*6.28,animTime:rnd()*10,movingBlend:0,attack:0,alive:true});}}
-initNodes();initDecor();initMobs();
+initNodes();initDecor();initMobs();initBots();
+
+const BOT_UPGRADES=[
+ {wood:16,stone:8},
+ {wood:24,stone:12,iron:5,copper:3},
+ {wood:32,stone:16,iron:8,silver:4,sulfur:4}
+];
+function initBots(){
+ const names=["Лис","Мира","Кедр"];
+ const shirts=[[.39,.27,.16],[.17,.34,.25],[.24,.29,.43]];
+ for(let i=0;i<names.length;i++){
+  const p=randomLandPoint();
+  mobs.push({id:100+i,type:"bot",name:names[i],x:p.x,z:p.z,y:terrainY(p.x,p.z),baseX:p.x,baseZ:p.z,
+   yaw:rnd()*Math.PI*2,hp:100,tier:0,toolLevel:0,shirt:shirts[i],
+   inv:{wood:2,stone:1,iron:0,copper:0,silver:0,sulfur:0,coal:0},
+   targetId:null,brainTimer:.2+i*.35,actionTimer:.25+i*.18,upgradeTimer:0,
+   vx:0,vz:0,walkPhase:rnd()*6.28,animTime:rnd()*8,movingBlend:0,
+   state:"search",currentState:"search",guardAngle:rnd()*Math.PI*2,alive:true});
+ }
+}
+function releaseBotTarget(m){
+ const n=nodes.find(v=>v.id===m.targetId);
+ if(n&&n.reservedBy===m.id)delete n.reservedBy;
+ m.targetId=null;
+}
+function botFindNode(m,resource){
+ let best=null,bestScore=1e9;
+ for(const n of nodes){
+  if(n.hp<=0||(n.reservedBy!==undefined&&n.reservedBy!==m.id))continue;
+  const matches=resource==="wood"?n.type==="tree":resource==="stone"?n.type==="rock":n.type==="ore"&&n.ore===resource;
+  if(!matches)continue;
+  const d=Math.hypot(n.x-m.x,n.z-m.z);
+  if(d>95)continue;
+  const score=d-(n.reservedBy===m.id?3:0);
+  if(score<bestScore){best=n;bestScore=score;}
+ }
+ if(best){best.reservedBy=m.id;m.targetId=best.id;}
+ return best;
+}
+function moveBotToward(m,tx,tz,dt,speed,stopDistance){
+ const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz),targetYaw=d>.02?Math.atan2(dx,-dz):(m.yaw||0);
+ m.yaw=turnToward(m.yaw||0,targetYaw,dt*2.8);
+ const aligned=Math.abs(angleDelta(targetYaw,m.yaw))<.36;
+ const moving=d>(stopDistance||1.65)&&aligned;
+ const sp=moving?speed:0,brake=moving?4.2:9.5;
+ const vx=Math.sin(m.yaw)*sp,vz=-Math.cos(m.yaw)*sp;
+ m.vx=(m.vx||0)+(vx-(m.vx||0))*Math.min(1,dt*brake);
+ m.vz=(m.vz||0)+(vz-(m.vz||0))*Math.min(1,dt*brake);
+ if(Math.hypot(m.vx,m.vz)>.025){
+  const nx=m.x+m.vx*dt,nz=m.z+m.vz*dt;
+  if(terrainY(nx,nz)>WATER_Y+.18){m.x=nx;m.z=nz;}
+  else{m.vx=0;m.vz=0;m.guardAngle=(m.guardAngle||0)+1.7;}
+ }
+ const actualSpeed=Math.hypot(m.vx,m.vz);
+ m.walkPhase=(m.walkPhase||0)+dt*(1.4+actualSpeed*3.2);
+ m.movingBlend+=(Math.min(1,actualSpeed/1.5)-m.movingBlend)*Math.min(1,dt*7);
+ return d;
+}
+function updateBot(m,dt){
+ m.animTime=(m.animTime||0)+dt;
+ m.brainTimer=(m.brainTimer||0)-dt;
+ m.actionTimer=(m.actionTimer||0)-dt;
+ m.upgradeTimer=Math.max(0,(m.upgradeTimer||0)-dt);
+ const costs=BOT_UPGRADES[m.tier];
+ if(!costs){
+  if(Math.hypot(m.x-m.baseX,m.z-m.baseZ)>3){
+   moveBotToward(m,m.baseX,m.baseZ,dt,1.25,1.7);
+  }else{
+   if(m.brainTimer<=0){m.guardAngle=rnd()*Math.PI*2;m.brainTimer=4+rnd()*4;}
+   moveBotToward(m,m.baseX+Math.sin(m.guardAngle)*3,m.baseZ+Math.cos(m.guardAngle)*3,dt,.85,.8);
+  }
+  m.currentState="guard";m.state="охраняет базу";return;
+ }
+ const keys=Object.keys(costs);
+ const need=keys.find(k=>(m.inv[k]||0)<costs[k]);
+ if(!need){
+  releaseBotTarget(m);
+  const homeDistance=Math.hypot(m.x-m.baseX,m.z-m.baseZ);
+  if(homeDistance>2.5){
+   moveBotToward(m,m.baseX,m.baseZ,dt,2.7+m.tier*.25,1.9);
+   m.currentState="return";m.state="возвращается";return;
+  }
+  for(const k of keys)m.inv[k]-=costs[k];
+  m.tier=Math.min(3,m.tier+1);m.toolLevel=m.tier;
+  m.state="улучшает лагерь";m.currentState="upgrade";m.upgradeTimer=2.2;
+  m.brainTimer=.8;m.vx=0;m.vz=0;
+  return;
+ }
+ if(m.upgradeTimer>0){m.currentState="upgrade";m.state="улучшает лагерь";return;}
+ let target=m.targetId===null?null:nodes.find(n=>n.id===m.targetId);
+ if(!target||target.hp<=0||target.reservedBy!==m.id){
+  releaseBotTarget(m);
+  if(m.brainTimer<=0||!target){
+   target=botFindNode(m,need);
+   m.brainTimer=.65;
+  }
+ }
+ if(!target){
+  if(m.brainTimer<=0){m.guardAngle=rnd()*Math.PI*2;m.brainTimer=1.2;}
+  moveBotToward(m,m.baseX+Math.sin(m.guardAngle)*7,m.baseZ+Math.cos(m.guardAngle)*7,dt,1.25,1.3);
+  m.currentState="search";m.state="ищет ресурсы";return;
+ }
+ const dist=Math.hypot(target.x-m.x,target.z-m.z);
+ if(dist>2.1){
+  moveBotToward(m,target.x,target.z,dt,2.35+m.tier*.35,1.85);
+  m.currentState="gather";m.state="идёт за "+need;return;
+ }
+ moveBotToward(m,m.x,m.z,dt,0,0);
+ m.currentState="gather";m.state="добывает "+need;
+ if(m.actionTimer<=0){
+  target.hp-=1;
+  m.inv[need]=(m.inv[need]||0)+(need==="wood"?3:2);
+  m.actionTimer=Math.max(.48,.92-m.tier*.12);
+  if(target.hp<=0){releaseBotTarget(m);buildWorld();}
+ }
+}
+function buildBotModel(out,m){
+ const phase=m.walkPhase||0,blend=m.movingBlend||0,bob=Math.sin(phase*2)*.035*blend;
+ const shirt=m.shirt||[.3,.3,.3],pants=[.16,.19,.20],skin=[.63,.43,.30];
+ const helmet=m.tier>=2?[.48,.53,.57]:m.tier===1?[.35,.30,.22]:[.22,.25,.24];
+ const armSwing=Math.sin(phase)*.20*blend;
+ mobBox(out,m,0,1.02+bob,0,.55,.57,.34,shirt);
+ mobBox(out,m,0,.67+bob,.015,.43,.36,.31,pants);
+ mobBall(out,m,0,1.47+bob,-.025,.22,.25,.22,skin,10);
+ mobBox(out,m,0,1.67+bob,-.035,.45,.13,.39,helmet);
+ mobBox(out,m,0,1.37+bob,-.16,.25,.055,.025,[.10,.12,.12]);
+ for(const side of[-1,1]){
+  mobBall(out,m,side*.105,1.49+bob,-.216,.025,.025,.018,[.035,.035,.03],7);
+  mobLine(out,m,[side*.29,1.23+bob,0],[side*.34,1.00+bob+armSwing,-.06],.105,.085,shirt,8);
+  mobBall(out,m,side*.34,1.00+bob+armSwing,-.06,.09,.09,.09,skin,7);
+  const stride=Math.sin(phase+(side>0?Math.PI:0))*.17*blend;
+  mobLine(out,m,[side*.13,.60+bob,.015],[side*.15+stride,.31+bob,-stride],.115,.085,pants,8);
+  mobLine(out,m,[side*.15+stride,.31+bob,-stride],[side*.15+stride,.10+bob,-stride-.035],.075,.055,[.12,.13,.13],7);
+  mobBox(out,m,side*.15+stride,.075+bob,-stride-.09,.19,.10,.27,[.10,.11,.11]);
+ }
+ mobBox(out,m,0,.98+bob,.245,.37,.45,.24,[.19,.22,.22]);
+ mobLine(out,m,[.34,.99+bob,-.06],[.48,.72+bob,-.11],.045,.035,[.30,.22,.13],7);
+ mobLine(out,m,[.42,.77+bob,-.11],[.60,.79+bob,-.11],.025,.025,m.tier>=2?[.72,.76,.78]:[.52,.52,.48],7);
+ if(m.tier>0){
+  const home={x:m.baseX,y:terrainY(m.baseX,m.baseZ),z:m.baseZ,yaw:0};
+  mobBox(out,home,0,.13,0,2.25,.24,1.85,[.30,.25,.18]);
+  mobBox(out,home,0,.48,-.78,2.0,.70,.14,[.36,.31,.23]);
+  mobBox(out,home,-.94,.39,0,.14,.56,1.55,[.32,.27,.19]);
+  mobBox(out,home,.94,.39,0,.14,.56,1.55,[.32,.27,.19]);
+  mobLine(out,home,[-.96,.79,-.77],[0,1.42,-.77],.065,.045,[.28,.23,.17],7);
+  mobLine(out,home,[.96,.79,-.77],[0,1.42,-.77],.065,.045,[.28,.23,.17],7);
+  if(m.tier>=2)mobBox(out,home,0,.92,.72,1.55,.18,.13,[.40,.34,.24]);
+  if(m.tier>=3)mobBox(out,home,.55,1.18,.25,.48,.42,.48,[.33,.40,.42]);
+ }
+}
+
 let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,swingStartedAt=0,swingEndsAt=0,walkBlend=0,toolAction="idle",toolActionDuration=.62,activeWorkbench=null;
 function startSwing(duration,kind){toolActionDuration=duration||.62;swingStartedAt=performance.now();swingEndsAt=swingStartedAt+toolActionDuration*1000;swingTimer=toolActionDuration;toolAction=kind||"hit";}
 const powerTypes=["generator","solar","battery","lamp","pole"];
@@ -246,6 +396,7 @@ function buildMobs(){
  for(const m of mobs){
   if(!m.alive)continue;
   m.y=terrainY(m.x,m.z);
+  if(m.type==="bot"){buildBotModel(out,m);continue;}
   const wolf=m.type==="wolf",deer=m.type==="deer",boar=!wolf&&!deer;
   const phase=m.walkPhase||0,blend=m.movingBlend||0,breath=Math.sin((m.animTime||0)*2.5)*.018;
   const bodyBob=Math.sin(phase*2)*.036*blend+breath;
@@ -324,8 +475,8 @@ function buildMobs(){
  mobCount=upload(mobBuffer,out,true);
 }
 function msg(t){feed.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>feed.textContent="",3600);}
-function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
-function load(){try{const raw=localStorage.getItem("rustIslandSoloSave");if(!raw)return;const d=JSON.parse(raw);if(d.player)Object.assign(player,d.player);if(d.nodes){const map=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(map.has(n.id))n.hp=map.get(n.id);}if(Array.isArray(d.structures))structures.splice(0,structures.length,...d.structures);msg("Сохранённый остров загружен.");}catch(e){console.warn("Save:",e);}}
+function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
+function load(){try{const raw=localStorage.getItem("rustIslandSoloSave");if(!raw)return;const d=JSON.parse(raw);if(d.player)Object.assign(player,d.player);if(d.nodes){const map=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(map.has(n.id))n.hp=map.get(n.id);}if(Array.isArray(d.structures))structures.splice(0,structures.length,...d.structures);if(Array.isArray(d.bots)&&d.bots.length){for(let i=mobs.length-1;i>=0;i--)if(mobs[i].type==="bot")mobs.splice(i,1);mobs.push(...d.bots.map(b=>({...b,targetId:null})));}msg("Сохранённый остров загружен.");}catch(e){console.warn("Save:",e);}}
 load();player.axe=true;
 const keys=new Set(),pressed=new Set();window.addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();toggleInventory();return;}if(e.code==="KeyI"){toggleInventory();return;}if(/^Digit[1-6]$/.test(e.code)){activeHotbar=Number(e.code.slice(5))-1;renderHotbar();return;}if(e.code==="Escape"&&inventoryOpen){toggleInventory(false);return;}if(inventoryOpen)return;if(["KeyW","KeyA","KeyS","KeyD","Space"].includes(e.code))e.preventDefault();if(!keys.has(e.code))pressed.add(e.code);keys.add(e.code);});
 window.addEventListener("keyup",e=>{keys.delete(e.code);});
@@ -370,7 +521,7 @@ const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z
 for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
 else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.72,"consume");save();}
-function attack(){if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
+function attack(){if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive||m.type==="bot")continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
 if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const held=quickbar[activeHotbar],damage=held==="spear"&&player.tools.spear?42:held==="steel_axe"&&player.tools.steelAxe?46:held==="metal_axe"&&player.tools.metalAxe?40:held==="stone_axe"&&player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
 const itemMeta={
 wood:{name:"Дерево",icon:"🪵",desc:"Основной строительный материал."},stone:{name:"Камень",icon:"🪨",desc:"Используется для инструментов и построек."},copper:{name:"Медь",icon:"🟠",desc:"Проводящий металл для электрических устройств."},iron:{name:"Железо",icon:"⛓️",desc:"Металл для инструментов и оборудования."},sulfur:{name:"Сера",icon:"🟡",desc:"Сырьё для продвинутого производства."},silver:{name:"Серебро",icon:"⚪",desc:"Редкая руда для верстака третьего уровня."},coal:{name:"Уголь",icon:"⬛",desc:"Топливо и сырьё."},berries:{name:"Ягоды",icon:"🫐",desc:"Можно съесть клавишей R."},meat:{name:"Мясо",icon:"🥩",desc:"Восстанавливает сытость."},hide:{name:"Шкура",icon:"🟤",desc:"Материал для будущей экипировки."},stone_axe:{name:"Каменный топор",icon:"🪓",desc:"Ускоряет добычу дерева и усиливает удар."},pickaxe:{name:"Каменная кирка",icon:"⛏️",desc:"Ускоряет добычу камня и руды."},metal_axe:{name:"Железный топор",icon:"🪓",desc:"Продвинутый топор для быстрой рубки."},metal_pickaxe:{name:"Железная кирка",icon:"⛏️",desc:"Продвинутая кирка для добычи руды."},spear:{name:"Копьё",icon:"🔱",desc:"Увеличивает урон в ближнем бою."},steel_axe:{name:"Стальной топор",icon:"🪓",desc:"Инструмент третьего уровня."},steel_pickaxe:{name:"Стальная кирка",icon:"⛏️",desc:"Инструмент третьего уровня."}};
@@ -438,6 +589,7 @@ function angleDelta(target,current){return Math.atan2(Math.sin(target-current),M
 function updateMobs(dt){
  for(const m of mobs){
   if(!m.alive)continue;
+  if(m.type==="bot"){updateBot(m,dt);continue;}
   m.animTime=(m.animTime||0)+dt;
   m.attack=Math.max(0,(m.attack||0)-dt);
   m.brainTimer=(m.brainTimer||0)-dt;
@@ -693,10 +845,10 @@ window.__rustSetToolPreview=function(progress){
  return window.__rustPosePreview;
 };
 let lastFrame=performance.now(),lastHud=0,lastMobBuild=0,walkPhase=0;
-function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
+function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>Поселенцы: "+mobs.filter(m=>m.type==="bot").map(m=>m.name+" · T"+m.tier).join(" / ")+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
 function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(now-lastMobBuild>16){updateMobsBuffer();lastMobBuild=now;}render(now);requestAnimationFrame(frame);}
-setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}},15000);
-window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures}));}catch(e){}});
+setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}},15000);
+window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
 statusEl.textContent="ГОТОВИМ МИР";renderHotbar();
 async function startGameLoading(){
