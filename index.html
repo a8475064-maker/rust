@@ -476,6 +476,7 @@ if(s.type==="bench1"||s.type==="bench2"||s.type==="bench3"){
   cylinder(out,s.x+.40,y+.96,s.z-.22,.11,.15,[.7,.45,.16],8);
  }
 }
+}
 const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)for(let j=i+1;j<powerItems.length;j++){const a=powerItems[i],b=powerItems[j];if(Math.hypot(a.x-b.x,a.z-b.z)<=18)cable(out,[a.x,terrainY(a.x,a.z)+2.5,a.z],[b.x,terrainY(b.x,b.z)+2.5,b.z],.045,[.08,.09,.08]);}
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
