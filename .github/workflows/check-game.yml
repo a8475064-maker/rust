@@ -136,7 +136,8 @@ jobs:
               return text.includes('Поселенцы:') && text.includes('Лис');
             }, null, { timeout: 5000 });
             const ocean = await page.evaluate(() => window.__rustOceanPreview());
-            if (!ocean.ocean || ocean.cold <= 0 || !ocean.drinkRejected) {
+            if (!ocean.ocean || ocean.cold < 80 || !ocean.drinkRejected ||
+                !ocean.thirstUnchanged || !ocean.damageApplied || !ocean.fireWarms) {
               throw new Error('Cold salty ocean behavior failed: ' + JSON.stringify(ocean));
             }
             console.log('Ocean test passed:', JSON.stringify(ocean));
