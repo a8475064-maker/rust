@@ -193,8 +193,9 @@ function initBots(){
  const names=["Лис","Мира","Кедр"];
  const shirts=[[.39,.27,.16],[.17,.34,.25],[.24,.29,.43]];
  for(let i=0;i<names.length;i++){
-  const p=randomLandPoint();
-  mobs.push({id:100+i,type:"bot",name:names[i],x:p.x,z:p.z,y:terrainY(p.x,p.z),baseX:p.x,baseZ:p.z,
+  const angle=i*Math.PI*2/3+rnd()*.22,radius=17+rnd()*7;
+  const p={x:Math.cos(angle)*radius,z:7+Math.sin(angle)*radius};
+  mobs.push({id:100+i,type:"bot",name:names[i],island:0,x:p.x,z:p.z,y:terrainY(p.x,p.z),baseX:p.x,baseZ:p.z,
    yaw:rnd()*Math.PI*2,hp:100,tier:0,toolLevel:0,shirt:shirts[i],
    inv:{wood:2,stone:1,iron:0,copper:0,silver:0,sulfur:0,coal:0},
    targetId:null,brainTimer:.2+i*.35,actionTimer:.25+i*.18,upgradeTimer:0,
@@ -207,10 +208,18 @@ function releaseBotTarget(m){
  if(n&&n.reservedBy===m.id)delete n.reservedBy;
  m.targetId=null;
 }
+function botIslandIndex(x,z){
+ let best=0,bestDistance=1e9;
+ for(let i=0;i<islands.length;i++){
+  const d=Math.hypot(x-islands[i].x,z-islands[i].z)/islands[i].r;
+  if(d<bestDistance){bestDistance=d;best=i;}
+ }
+ return best;
+}
 function botFindNode(m,resource){
  let best=null,bestScore=1e9;
  for(const n of nodes){
-  if(n.hp<=0||(n.reservedBy!==undefined&&n.reservedBy!==m.id))continue;
+  if(n.hp<=0||(n.reservedBy!==undefined&&n.reservedBy!==m.id)||botIslandIndex(n.x,n.z)!==(m.island||0))continue;
   const matches=resource==="wood"?n.type==="tree":resource==="stone"?n.type==="rock":n.type==="ore"&&n.ore===resource;
   if(!matches)continue;
   const d=Math.hypot(n.x-m.x,n.z-m.z);
@@ -245,6 +254,7 @@ function updateBot(m,dt){
  m.brainTimer=(m.brainTimer||0)-dt;
  m.actionTimer=(m.actionTimer||0)-dt;
  m.upgradeTimer=Math.max(0,(m.upgradeTimer||0)-dt);
+ if(m.upgradeTimer>0){m.currentState="upgrade";m.state="улучшает лагерь";return;}
  const costs=BOT_UPGRADES[m.tier];
  if(!costs){
   if(Math.hypot(m.x-m.baseX,m.z-m.baseZ)>3){
