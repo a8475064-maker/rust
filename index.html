@@ -560,10 +560,10 @@ function buildHeldTool(eye,forward,now){
  let chop=0,roll=0,twist=0,lift=0,thrust=0;
  if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
   const power=isAxe?1.0:isPick?.88:.72;
-  if(p<.24)chop=-.58*ease(p/.24);
-  else if(p<.50)chop=-.58+1.86*ease((p-.24)/.26);
-  else if(p<.68)chop=1.28-.22*ease((p-.50)/.18);
-  else chop=1.06*(1-ease((p-.68)/.32));
+  if(p<.24)chop=-.18*ease(p/.24);
+  else if(p<.50)chop=-.18+1.18*ease((p-.24)/.26);
+  else if(p<.68)chop=1.00-.12*ease((p-.50)/.18);
+  else chop=.88*(1-ease((p-.68)/.32));
   chop*=power;
   roll=.10*Math.sin(p*Math.PI);
   twist=(isSpear?.12:.055)*Math.sin(p*Math.PI);
@@ -625,7 +625,7 @@ function buildHeldTool(eye,forward,now){
  }
  const out=[],pivot=[.58,-.63,.24],cp=Math.cos(chop),sp=Math.sin(chop),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
  for(let i=0;i<local.length;i+=10){
-  const v=[local[i]-pivot[0],local[i+1]-pivot[1],local[i+2]-pivot[2]],n=[local[i+6],local[i+7],local[i+8]];
+  const handScale=.85,v=[(local[i]-pivot[0])*handScale,(local[i+1]-pivot[1])*handScale,(local[i+2]-pivot[2])*handScale],n=[local[i+6],local[i+7],local[i+8]];
   const pose=q=>{
    // Large shoulder-driven chop arc, then a small wrist roll at impact.
    let x=q[0],y=q[1]*cr-q[2]*sr,z=q[1]*sr+q[2]*cr;
