@@ -143,7 +143,7 @@ const ores=["copper","iron","sulfur","silver","coal"];for(let i=0;i<42;i++){cons
 for(let i=0;i<26;i++){const p=randomLandPoint();nodes.push({id:id++,type:"bush",x:p.x,z:p.z,hp:1});}}
 function initDecor(){decor.length=0;for(let i=0;i<760;i++){const p=randomLandPoint();decor.push({type:rnd()<.2?"flower":"grass",x:p.x,z:p.z,size:.5+rnd()*.9});}
 for(let i=0;i<65;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
-function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:rnd()*2,wander:rnd()*Math.PI*2,attack:0,alive:true});}}
+function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:0,brainTimer:.5+rnd()*3,wander:rnd()*Math.PI*2,state:rnd()<.48?"idle":"wander",vx:0,vz:0,walkPhase:rnd()*6.28,animTime:rnd()*10,movingBlend:0,attack:0,alive:true});}}
 initNodes();initDecor();initMobs();
 let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,walkBlend=0;
 function startSwing(duration){swingTimer=Math.max(swingTimer,duration||.36);}
@@ -187,74 +187,99 @@ function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,
 function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformed(out,tmp,m);}
 function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformed(out,tmp,m);}
 function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformed(out,tmp,m);}
-function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){const gait=m.movingBlend||0,stride=Math.sin(phase)*.24*gait,lift=Math.max(0,Math.cos(phase))*.105*gait,hip=[x,.66,z],knee=[x+(x<0?-.035:.035),.39+lift*.3,z+stride*.42],ankle=[x+(x<0?-.02:.02),.12+lift,z+stride],foot=[ankle[0],.075+lift,ankle[2]-.075];mobLine(out,m,hip,knee,upper,upper*.76,fur,7);mobBall(out,m,knee[0],knee[1],knee[2],upper*.78,upper*.80,upper*.76,fur,7);mobLine(out,m,knee,ankle,lower,lower*.72,fur,7);mobBall(out,m,foot[0],foot[1],foot[2],.085,.065,.13,hoof,7);}
+function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){
+ const gait=m.movingBlend||0;
+ const stride=Math.sin(phase)*.29*gait;
+ const lift=Math.pow(Math.max(0,Math.cos(phase)),1.35)*.19*gait;
+ const tuck=Math.max(0,Math.cos(phase))*.13*gait;
+ const hip=[x,.67,z];
+ const knee=[x+(x<0?-.035:.035),.39+lift*.38+tuck*.18,z+stride*.43];
+ const ankle=[x+(x<0?-.02:.02),.115+lift,z+stride];
+ const foot=[ankle[0],.07+lift,ankle[2]-.095];
+ mobLine(out,m,hip,knee,upper,upper*.76,fur,8);
+ mobBall(out,m,knee[0],knee[1],knee[2],upper*.78,upper*.80,upper*.76,fur,8);
+ mobLine(out,m,knee,ankle,lower,lower*.72,fur,8);
+ mobBall(out,m,ankle[0],ankle[1],ankle[2],lower*.82,lower*.78,lower*.80,fur,7);
+ mobBall(out,m,foot[0],foot[1],foot[2],.085,.058,.14,hoof,7);
+}
 function buildMobs(){
  const out=[];
  for(const m of mobs){
   if(!m.alive)continue;
   m.y=terrainY(m.x,m.z);
   const wolf=m.type==="wolf",deer=m.type==="deer",boar=!wolf&&!deer;
-  const phase=m.walkPhase||0,blend=m.movingBlend||0,breath=Math.sin((m.animTime||0)*2.5)*.014;
+  const phase=m.walkPhase||0,blend=m.movingBlend||0,breath=Math.sin((m.animTime||0)*2.5)*.018;
+  const bodyBob=Math.sin(phase*2)*.036*blend+breath;
+  const headNod=Math.sin(phase*2+.55)*.045*blend+Math.sin((m.animTime||0)*1.6)*.012;
   const fur=wolf?[.34,.37,.38]:deer?[.53,.34,.18]:[.30,.22,.14];
   const light=wolf?[.48,.50,.50]:deer?[.68,.48,.29]:[.42,.31,.20];
   const dark=[fur[0]*.58,fur[1]*.55,fur[2]*.52],hoof=deer?[.17,.14,.12]:[.12,.11,.10];
   if(wolf){
-   mobBall(out,m,0,.79+breath,0,.39,.35,.68,fur,11);
-   mobBall(out,m,0,.82,-.37,.34,.34,.39,light,9);
-   mobBall(out,m,0,.79,.43,.34,.30,.34,dark,9);
-   mobLine(out,m,[0,.91,-.43],[0,1.03,-.70],.22,.16,fur,8);
-   mobBall(out,m,0,1.04+Math.sin(phase*.5)*.018,-.78,.245,.22,.31,light,10);
-   mobBall(out,m,0,.965,-1.00,.15,.115,.24,[.47,.45,.42],8);
-   mobBall(out,m,0,.967,-1.205,.072,.062,.07,[.055,.06,.06],8);
-   mobBall(out,m,0,.89,-.97,.13,.055,.18,[.20,.20,.19],8);
+   mobBall(out,m,0,.79+bodyBob,0,.40,.35,.70,fur,12);
+   mobBall(out,m,0,.82+bodyBob,-.37,.35,.34,.42,light,10);
+   mobBall(out,m,0,.78+bodyBob,.44,.35,.29,.35,dark,10);
+   mobBall(out,m,0,.56+bodyBob,.02,.28,.16,.37,dark,9);
+   mobLine(out,m,[0,.91+bodyBob,-.42],[0,1.03+bodyBob-headNod*.25,-.70],.22,.16,fur,9);
+   mobBall(out,m,0,1.04+bodyBob-headNod*.65,-.79,.25,.22,.32,light,11);
+   mobBall(out,m,0,.97+bodyBob-headNod*.65,-1.00,.15,.115,.24,[.47,.45,.42],9);
+   mobBall(out,m,0,.968+bodyBob-headNod*.65,-1.205,.072,.062,.07,[.055,.06,.06],8);
+   mobBall(out,m,0,.89+bodyBob-headNod*.65,-.97,.13,.055,.18,[.20,.20,.19],8);
    for(const side of[-1,1]){
-    mobLine(out,m,[side*.145,1.17,-.67],[side*.19,1.40,-.73],.105,.018,dark,7);
-    mobBall(out,m,side*.174,1.20,-.77,.048,.045,.035,[.92,.70,.24],7);
-    mobBall(out,m,side*.178,1.20,-.80,.018,.026,.018,[.035,.035,.03],6);
+    mobLine(out,m,[side*.145,1.17+bodyBob-headNod*.65,-.67],[side*.19,1.40+bodyBob-headNod*.65,-.73],.105,.018,dark,8);
+    mobBall(out,m,side*.174,1.20+bodyBob-headNod*.65,-.77,.048,.045,.035,[.92,.70,.24],8);
+    mobBall(out,m,side*.178,1.20+bodyBob-headNod*.65,-.80,.018,.026,.018,[.035,.035,.03],7);
    }
-   const wag=Math.sin((m.animTime||0)*5.5)*.15*(1-blend*.25);
-   mobLine(out,m,[0,.90,.60],[wag,.83,.94],.105,.07,dark,7);
-   mobLine(out,m,[wag,.83,.94],[wag*1.7,.76,1.18],.07,.025,dark,6);
+   const wag=Math.sin((m.animTime||0)*5.5)*(.13+.06*blend);
+   mobLine(out,m,[0,.90+bodyBob,.60],[wag,.83+bodyBob,.94],.105,.07,dark,8);
+   mobLine(out,m,[wag,.83+bodyBob,.94],[wag*1.7,.76+bodyBob,1.18],.07,.025,dark,7);
    for(const x of[-1,1])for(const z of[-1,1]){
     const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);
     mobLeg(out,m,x*.245,z*.43,legPhase,.105,.075,fur,[.10,.10,.095]);
    }
-   for(const side of[-1,1])mobBall(out,m,side*.24,.30,-.36,.105,.13,.13,light,7);
+   for(const side of[-1,1])mobBall(out,m,side*.24,.30,-.36,.105,.13,.13,light,8);
   }else if(deer){
-   mobBall(out,m,0,.88+breath,0,.31,.31,.68,fur,11);
-   mobBall(out,m,0,.85,.39,.32,.31,.32,[.48,.30,.16],9);
-   mobBall(out,m,0,.93,-.35,.32,.36,.31,[.62,.40,.22],9);
-   mobLine(out,m,[0,.94,-.43],[0,1.42,-.61],.19,.105,light,9);
-   mobBall(out,m,0,1.48+Math.sin(phase*.4)*.014,-.68,.18,.20,.235,[.65,.45,.26],10);
-   mobBall(out,m,0,1.405,-.86,.125,.11,.22,[.70,.52,.33],8);
-   mobBall(out,m,0,1.405,-1.045,.075,.065,.075,[.075,.055,.045],7);
-   mobBall(out,m,0,1.34,-.88,.085,.035,.14,[.36,.22,.14],7);
+   mobBall(out,m,0,.88+bodyBob,0,.32,.31,.70,fur,12);
+   mobBall(out,m,0,.85+bodyBob,.39,.33,.31,.34,[.48,.30,.16],10);
+   mobBall(out,m,0,.94+bodyBob,-.35,.32,.36,.33,[.62,.40,.22],10);
+   mobBall(out,m,0,.60+bodyBob,.03,.24,.14,.39,[.40,.25,.15],8);
+   mobLine(out,m,[0,.96+bodyBob,-.42],[0,1.43+bodyBob-headNod*.25,-.62],.19,.105,light,10);
+   mobBall(out,m,0,1.48+bodyBob-headNod*.65,-.69,.18,.20,.24,[.65,.45,.26],11);
+   mobBall(out,m,0,1.41+bodyBob-headNod*.65,-.87,.125,.11,.22,[.70,.52,.33],9);
+   mobBall(out,m,0,1.41+bodyBob-headNod*.65,-1.045,.075,.065,.075,[.075,.055,.045],8);
+   mobBall(out,m,0,1.34+bodyBob-headNod*.65,-.88,.085,.035,.14,[.36,.22,.14],8);
    for(const side of[-1,1]){
-    mobLine(out,m,[side*.15,1.53,-.58],[side*.29,1.61,-.58],.065,.018,[.54,.36,.20],6);
-    mobBall(out,m,side*.135,1.50,-.82,.028,.027,.025,[.10,.075,.045],6);
-    mobLine(out,m,[side*.10,1.58,-.66],[side*.19,1.91,-.69],.048,.025,[.57,.43,.28],6);
-    mobLine(out,m,[side*.19,1.82,-.69],[side*.31,2.00,-.66],.028,.012,[.57,.43,.28],6);
-    mobLine(out,m,[side*.19,1.82,-.69],[side*.17,2.04,-.73],.025,.012,[.57,.43,.28],6);
-    mobLine(out,m,[side*.25,1.91,-.67],[side*.37,1.98,-.64],.021,.010,[.57,.43,.28],5);
-    mobLine(out,m,[side*.25,1.91,-.67],[side*.26,2.08,-.70],.020,.009,[.57,.43,.28],5);
+    mobLine(out,m,[side*.15,1.53+bodyBob-headNod*.65,-.58],[side*.29,1.61+bodyBob-headNod*.65,-.58],.065,.018,[.54,.36,.20],7);
+    mobBall(out,m,side*.135,1.50+bodyBob-headNod*.65,-.82,.028,.027,.025,[.10,.075,.045],7);
+    mobLine(out,m,[side*.10,1.58+bodyBob-headNod*.65,-.66],[side*.19,1.91+bodyBob-headNod*.65,-.69],.048,.025,[.57,.43,.28],7);
+    mobLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.31,2.00+bodyBob-headNod*.65,-.66],.028,.012,[.57,.43,.28],7);
+    mobLine(out,m,[side*.19,1.82+bodyBob-headNod*.65,-.69],[side*.17,2.04+bodyBob-headNod*.65,-.73],.025,.012,[.57,.43,.28],7);
+    mobLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.37,1.98+bodyBob-headNod*.65,-.64],.021,.010,[.57,.43,.28],6);
+    mobLine(out,m,[side*.25,1.91+bodyBob-headNod*.65,-.67],[side*.26,2.08+bodyBob-headNod*.65,-.70],.020,.009,[.57,.43,.28],6);
    }
    const tail=Math.sin((m.animTime||0)*4.0)*.06;
-   mobLine(out,m,[0,.98,.61],[0,.91,.80],.07,.045,light,6);
-   mobBall(out,m,tail,.88,.84,.09,.07,.10,[.86,.79,.66],7);
+   mobLine(out,m,[0,.98+bodyBob,.61],[0,.91+bodyBob,.80],.07,.045,light,7);
+   mobBall(out,m,tail,.88+bodyBob,.84,.09,.07,.10,[.86,.79,.66],8);
    for(const x of[-1,1])for(const z of[-1,1]){
     const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);
     mobLeg(out,m,x*.19,z*.43,legPhase,.075,.052,light,hoof);
    }
   }else{
-   mobBall(out,m,0,.71+breath,0,.43,.39,.67,fur,10);
-   mobBall(out,m,0,.73,-.47,.38,.36,.42,light,9);
-   mobBall(out,m,0,.65,.49,.39,.34,.34,dark,9);
-   mobBall(out,m,0,.76,-.81,.27,.25,.28,[.36,.27,.18],9);
-   mobBall(out,m,0,.62,-1.00,.20,.14,.22,[.16,.12,.09],8);
-   mobBall(out,m,0,.63,-1.18,.12,.085,.10,[.08,.065,.05],7);
-   for(const side of[-1,1]){mobLine(out,m,[side*.17,.91,-.75],[side*.24,1.13,-.82],.09,.015,dark,6);mobBall(out,m,side*.18,.82,-.91,.035,.03,.025,[.84,.62,.2],6);}
-   mobLine(out,m,[0,.88,.58],[.05+Math.sin((m.animTime||0)*4)*.05,.79,.91],.10,.025,dark,6);
-   for(const x of[-1,1])for(const z of[-1,1]){const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);mobLeg(out,m,x*.26,z*.43,legPhase,.12,.085,fur,hoof);}
+   mobBall(out,m,0,.71+bodyBob,0,.44,.39,.68,fur,11);
+   mobBall(out,m,0,.73+bodyBob,-.47,.39,.36,.43,light,10);
+   mobBall(out,m,0,.65+bodyBob,.49,.40,.34,.35,dark,9);
+   mobBall(out,m,0,.76+bodyBob,-.81,.27,.25,.29,[.36,.27,.18],10);
+   mobBall(out,m,0,.62+bodyBob,-1.00,.20,.14,.22,[.16,.12,.09],9);
+   mobBall(out,m,0,.63+bodyBob,-1.18,.12,.085,.10,[.08,.065,.05],8);
+   for(const side of[-1,1]){
+    mobLine(out,m,[side*.17,.91+bodyBob,-.75],[side*.24,1.13+bodyBob,-.82],.09,.015,dark,7);
+    mobBall(out,m,side*.18,.82+bodyBob,-.91,.035,.03,.025,[.84,.62,.2],7);
+    mobLine(out,m,[side*.12,.91+bodyBob,-.55],[side*.24,1.03+bodyBob,-.62],.045,.012,[.74,.72,.68],6);
+   }
+   mobLine(out,m,[0,.88+bodyBob,.58],[.05+Math.sin((m.animTime||0)*4)*.05,.79+bodyBob,.91],.10,.025,dark,7);
+   for(const x of[-1,1])for(const z of[-1,1]){
+    const front=z<0,legPhase=phase+(front?0:Math.PI)+(x<0?Math.PI:0);
+    mobLeg(out,m,x*.26,z*.43,legPhase,.12,.085,fur,hoof);
+   }
   }
  }
  mobCount=upload(mobBuffer,out,true);
@@ -361,16 +386,54 @@ else if(pick===1){for(let i=0;i<2;i++){const a=rnd()*Math.PI*2,r=15+rnd()*5;mobs
 else if(pick===2){weather="storm";weatherLeft=24;eventName="Гроза";msg("СЛУЧАЙНОЕ СОБЫТИЕ: начинается гроза. Следи за жаждой.");}
 else{for(let i=0;i<7;i++){const p=randomLandPoint();nodes.push({id:5000+Math.floor(rnd()*100000),type:"ore",ore:["copper","iron","sulfur","silver","coal"][Math.floor(rnd()*5)],x:p.x,z:p.z,hp:4});}eventName="Новые рудные жилы";msg("СЛУЧАЙНОЕ СОБЫТИЕ: на островах открылись новые рудные жилы!");buildWorld();}
 eventTimer=52+rnd()*35;}
-function updateMobs(dt){let changed=false;for(const m of mobs){if(!m.alive)continue;m.attack=Math.max(0,m.attack-dt);m.think-=dt;const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);let vx=0,vz=0;
-if(m.type==="wolf"&&d<21){vx=dx/(d||1);vz=dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
-else if(m.type==="boar"&&d<9){vx=dx/(d||1);vz=dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
-else if(m.type==="deer"&&d<14){vx=-dx/(d||1);vz=-dz/(d||1);m.yaw=Math.atan2(vx,-vz);}
-else{if(m.think<=0){m.wander=(rnd()-.5)*Math.PI*2;m.think=2+rnd()*4;}m.yaw=m.wander;vx=Math.sin(m.yaw);vz=-Math.cos(m.yaw);}
-const moving=(m.type==="wolf"&&d<21)||(m.type==="boar"&&d<9)||(m.type==="deer"&&d<14)||m.think>0;
-if(!m.walkPhase)m.walkPhase=0;if(!m.animTime)m.animTime=0;if(!m.movingBlend)m.movingBlend=0;m.animTime+=dt;m.movingBlend+=( (moving?1:0)-m.movingBlend)*Math.min(1,dt*7);m.walkPhase+=dt*(moving?(m.type==="deer"?11.5:9.5):1.4);if(moving){const speed=m.type==="wolf"?2.8:m.type==="deer"?3.8:2.1;m.x+=vx*speed*dt;m.z+=vz*speed*dt;if(Math.hypot(m.x,m.z)>66){m.x*=.98;m.z*=.98;}}
-if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));m.attack=1.25;msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");}
+function turnToward(current,target,amount){let delta=(target-current+Math.PI*3)%(Math.PI*2)-Math.PI;return current+delta*Math.min(1,amount);}
+function updateMobs(dt){
+ for(const m of mobs){
+  if(!m.alive)continue;
+  m.animTime=(m.animTime||0)+dt;
+  m.attack=Math.max(0,(m.attack||0)-dt);
+  m.brainTimer=(m.brainTimer||0)-dt;
+  const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);
+  let desiredYaw=m.yaw||0,desiredSpeed=0,state="idle";
+  if(m.type==="wolf"&&d<22){
+   desiredYaw=Math.atan2(dx,-dz);desiredSpeed=d>1.55?3.7:0;state="run";
+  }else if(m.type==="boar"&&d<8.5){
+   desiredYaw=Math.atan2(dx,-dz);desiredSpeed=d>1.7?3.0:0;state="charge";
+  }else if(m.type==="deer"&&d<18){
+   desiredYaw=Math.atan2(-dx,dz);desiredSpeed=5.0;state="flee";
+  }else{
+   if(m.brainTimer<=0){
+    if(m.state==="wander"&&rnd()<.72){m.state="idle";m.brainTimer=1.4+rnd()*3.2;}
+    else{m.state="wander";m.wander=(rnd()-.5)*Math.PI*2;m.brainTimer=2.2+rnd()*4.6;}
+   }
+   if(m.state==="wander"){
+    desiredYaw=m.wander;desiredSpeed=m.type==="deer"?1.5:m.type==="wolf"?1.25:1.0;state="walk";
+   }else{
+    desiredYaw=m.yaw||0;desiredSpeed=0;state="idle";
+   }
+  }
+  m.yaw=turnToward(m.yaw||0,desiredYaw,dt*4.8);
+  const accel=state==="run"||state==="flee"||state==="charge"?5.8:3.1;
+  const targetVX=Math.sin(m.yaw)*desiredSpeed,targetVZ=-Math.cos(m.yaw)*desiredSpeed;
+  m.vx=(m.vx||0)+(targetVX-(m.vx||0))*Math.min(1,dt*accel);
+  m.vz=(m.vz||0)+(targetVZ-(m.vz||0))*Math.min(1,dt*accel);
+  const speed=Math.hypot(m.vx,m.vz);
+  m.movingBlend+=(Math.min(1,speed/1.6)-m.movingBlend)*Math.min(1,dt*7.5);
+  const gaitRate=m.type==="deer"?11.6:m.type==="wolf"?10.4:8.8;
+  m.walkPhase=(m.walkPhase||0)+dt*(1.2+speed*gaitRate/3.2);
+  if(speed>.04){
+   const nx=m.x+m.vx*dt,nz=m.z+m.vz*dt;
+   if(terrainY(nx,nz)>WATER_Y+.18){m.x=nx;m.z=nz;}
+   else{m.vx*=.25;m.vz*=.25;m.state="idle";m.brainTimer=.8;}
+  }
+  m.currentState=state;
+  if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){
+   player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));
+   m.attack=1.25;startSwing(.22);
+   msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");
+  }
+ }
 }
-if(changed)buildMobs();}
 function update(dt){pollGamepad(dt);if(inventoryOpen)return;swingTimer=Math.max(0,swingTimer-dt);const pace=terrainY(player.x,player.z)<WATER_Y+.08?2.25:4.5;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*pace*dt;player.z-=Math.cos(player.yaw)*pace*dt;}
 if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*pace*dt;player.z+=Math.cos(player.yaw)*pace*dt;}
 if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*pace*dt;player.z-=Math.sin(player.yaw)*pace*dt;}
@@ -394,41 +457,44 @@ function buildHeldTool(eye,forward,now){
  const up=norm(cross(right,forward));
  const duration=.46,progress=swingTimer>0?1-swingTimer/duration:0;
  const ease=t=>t*t*(3-2*t);
- let swing=0,roll=0;
+ let pitch=0,roll=0,twist=0;
  if(swingTimer>0){
-  if(progress<.28)swing=-.62*ease(progress/.28);
-  else if(progress<.72)swing=-.62+1.48*ease((progress-.28)/.44);
-  else swing=.86*(1-ease((progress-.72)/.28));
-  roll=-.18*Math.sin(progress*Math.PI);
+  if(progress<.24)pitch=-.28*ease(progress/.24);
+  else if(progress<.68)pitch=-.28+1.12*ease((progress-.24)/.44);
+  else pitch=.84*(1-ease((progress-.68)/.32));
+  roll=-.24*Math.sin(progress*Math.PI);
+  twist=.12*Math.sin(progress*Math.PI*2);
  }
- const idle=Math.sin(now*.0017)*.025;
- swing+=idle+Math.sin(walkPhase)*.025*walkBlend;
- const bob=Math.sin(walkPhase*2)*.025*walkBlend;
+ const idle=Math.sin(now*.0018)*.018;
+ pitch+=idle+Math.sin(walkPhase)*.018*walkBlend;
+ const bob=Math.sin(walkPhase*2)*.018*walkBlend;
  const local=[],wood=[.34,.20,.105],woodLight=[.49,.31,.16],sleeve=[.19,.25,.22],skin=[.48,.32,.23],glove=[.25,.17,.12];
- segment(local,[.58,-.62,.34],[.34,-.30,.78],.155,.125,sleeve,9);
- segment(local,[.34,-.30,.78],[.25,-.17,.91],.125,.105,skin,9);
- ellipsoid(local,.24,-.15,.94,.13,.105,.14,glove,9,6);
- segment(local,[.26,-.16,.90],[.055,.53,1.15],.045,.052,wood,9);
- segment(local,[.23,-.16,.93],[.14,-.24,.97],.09,.075,glove,7);
- segment(local,[.22,-.13,.97],[.13,-.05,1.01],.045,.035,skin,7);
- segment(local,[.19,-.10,.99],[.10,-.02,1.03],.040,.03,skin,7);
- segment(local,[.16,-.08,1.00],[.08,.00,1.04],.035,.025,skin,7);
- segment(local,[.095,.39,1.12],[.045,.48,1.13],.075,.08,woodLight,8);
+ segment(local,[.58,-.59,.30],[.39,-.39,.60],.16,.135,sleeve,10);
+ segment(local,[.39,-.39,.60],[.30,-.23,.81],.135,.11,skin,10);
+ ellipsoid(local,.29,-.20,.84,.14,.105,.15,glove,10,7);
+ segment(local,[.28,-.20,.85],[.10,.50,1.12],.052,.055,wood,10);
+ segment(local,[.26,-.17,.86],[.17,-.22,.92],.09,.07,glove,8);
+ segment(local,[.22,-.13,.91],[.13,-.04,.96],.047,.034,skin,8);
+ segment(local,[.18,-.11,.94],[.09,-.02,.99],.042,.031,skin,8);
+ segment(local,[.14,-.08,.97],[.07,.01,1.01],.037,.028,skin,8);
+ const socket=[.10,.40,1.08];
+ segment(local,[socket[0],.36,socket[2]],[socket[0]-.02,.59,1.16],.105,.11,[.25,.20,.14],10);
+ segment(local,[socket[0]+.02,.49,1.09],[socket[0]-.035,.49,1.18],.14,.14,[.20,.17,.13],9);
  const zf=1.105,zb=1.205;
- const A=[.04,.33,zf],B=[.08,.54,zf],C=[-.13,.63,zf],D=[-.31,.48,zf],E=[-.25,.25,zf],F=[.04,.36,zf],center=[-.095,.44,zf];
- for(const p of[A,B,C,D,E,F]){} 
- for(let i=0;i<6;i++)tri(local,center,[A,B,C,D,E,F][i],[A,B,C,D,E,F][(i+1)%6],id==="steel_axe"?[.82,.87,.90]:id==="metal_axe"?[.66,.72,.76]:[.49,.55,.59]);
- const Ab=[A[0],A[1],zb],Bb=[B[0],B[1],zb],Cb=[C[0],C[1],zb],Db=[D[0],D[1],zb],Eb=[E[0],E[1],zb],Fb=[F[0],F[1],zb],outline=[A,B,C,D,E,F],back=[Ab,Bb,Cb,Db,Eb,Fb];
- for(let i=0;i<6;i++){const j=(i+1)%6;quad(local,outline[i],outline[j],back[j],back[i],id==="steel_axe"?[.59,.66,.70]:[.40,.46,.50]);}
- segment(local,[-.27,.28,1.10],[-.32,.48,1.10],.018,.012,[.93,.96,.98],5);
- const out=[],pivot=[.39,-.27,.62],cx=Math.cos(swing),sx=Math.sin(swing),cr=Math.cos(roll),sr=Math.sin(roll);
+ const outline=[[.015,.43,zf],[-.045,.65,zf],[-.22,.72,zf],[-.39,.66,zf],[-.48,.53,zf],[-.45,.36,zf],[-.33,.27,zf],[-.13,.34,zf]];
+ const back=outline.map(p=>[p[0],p[1],zb]);
+ const center=[-.22,.49,zf],metal=id==="steel_axe"?[.80,.86,.89]:id==="metal_axe"?[.63,.70,.74]:[.48,.54,.58];
+ for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.08*Math.sin(i*1.9))));
+ for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.72));}
+ segment(local,[-.42,.38,1.10],[-.48,.54,1.10],.018,.012,[.94,.97,.99],6);
+ segment(local,[-.43,.57,1.10],[-.37,.66,1.10],.015,.011,[.94,.97,.99],6);
+ const out=[],pivot=[.39,-.27,.62],cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
  for(let i=0;i<local.length;i+=10){
-  const point=[local[i]-pivot[0],local[i+1]-pivot[1],local[i+2]-pivot[2]];
-  const normal=[local[i+6],local[i+7],local[i+8]];
-  const rotate=v=>{const x1=v[0]*cr-v[1]*sr,y1=v[0]*sr+v[1]*cr;return[x1,y1*cx-v[2]*sx,y1*sx+v[2]*cx];};
-  const p=rotate(point),n=rotate(normal);
-  const x=pivot[0]+p[0],y=pivot[1]+p[1]+bob,z=pivot[2]+p[2];
-  out.push(eye[0]+right[0]*x+up[0]*y+forward[0]*z,eye[1]+right[1]*x+up[1]*y+forward[1]*z,eye[2]+right[2]*x+up[2]*y+forward[2]*z,local[i+3],local[i+4],local[i+5],right[0]*n[0]+up[0]*n[1]+forward[0]*n[2],right[1]*n[0]+up[1]*n[1]+forward[1]*n[2],right[2]*n[0]+up[2]*n[1]+forward[2]*n[2],local[i+9]);
+  const v=[local[i]-pivot[0],local[i+1]-pivot[1],local[i+2]-pivot[2]];
+  const n=[local[i+6],local[i+7],local[i+8]];
+  const rotate=q=>{let x=q[0]*cr-q[1]*sr,y=q[0]*sr+q[1]*cr,z=q[2];let yy=y*cp-z*sp,zz=y*sp+z*cp;return[x*ct-zz*st,yy,x*st+zz*ct];};
+  const p=rotate(v),nn=rotate(n),x=pivot[0]+p[0],y=pivot[1]+p[1]+bob,z=pivot[2]+p[2];
+  out.push(eye[0]+right[0]*x+up[0]*y+forward[0]*z,eye[1]+right[1]*x+up[1]*y+forward[1]*z,eye[2]+right[2]*x+up[2]*y+forward[2]*z,local[i+3],local[i+4],local[i+5],right[0]*nn[0]+up[0]*nn[1]+forward[0]*nn[2],right[1]*nn[0]+up[1]*nn[1]+forward[1]*nn[2],right[2]*nn[0]+up[2]*nn[1]+forward[2]*nn[2],local[i+9]);
  }
  return upload(heldBuffer,out,true);
 }
