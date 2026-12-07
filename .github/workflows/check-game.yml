@@ -39,7 +39,8 @@ jobs:
           required_ids = [
               "gl", "loadingScreen", "loadFill", "loadLine", "loadPercent",
               "interactPrompt", "inventoryPanel", "invCraft", "benchList",
-              "recipeList", "hotbar"
+              "recipeList", "hotbar", "touchControls", "movePad", "moveKnob",
+              "touchInteract", "touchAttack", "touchSprint", "touchEat", "touchInventory"
           ]
           missing = [item for item in required_ids if f'id="{item}"' not in html]
           if missing:
@@ -48,7 +49,8 @@ jobs:
           required_hooks = [
               "function startGameLoading", "function buildHeldTool",
               "function initBots", "function updateBot", "function buildBotModel",
-              "function isColdOcean", "function updateColdExposure", "function releaseBotTarget", "function botFindNode", "function load()", "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
+              "function isColdOcean", "function updateColdExposure", "function harvestStats",
+              "function respawnResources", "function randomEvent", "function releaseBotTarget", "function botFindNode", "function load()", "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
               "function craftRecipe", 'setInventoryTab("craft")',
               'startSwing(.72,"consume")'
           ]
@@ -146,6 +148,21 @@ jobs:
               throw new Error('NPC tried to farm a depleted resource: ' + JSON.stringify(botTarget));
             }
             console.log('NPC stale-target regression passed:', JSON.stringify(botTarget));
+            const farm = await page.evaluate(() => window.__rustFarmStatsPreview());
+            if (!(farm.hand < farm.stoneAxe && farm.stoneAxe < farm.ironAxe &&
+                  farm.ironAxe < farm.steelAxe && farm.boosted > farm.steelAxe)) {
+              throw new Error('Harvest progression or event bonus is broken: ' + JSON.stringify(farm));
+            }
+            const buildScale = await page.evaluate(() => window.__rustBuildScalePreview());
+            if (!(buildScale.footprint < buildScale.grid && buildScale.grid === 3)) {
+              throw new Error('Building grid and footprint are misaligned: ' + JSON.stringify(buildScale));
+            }
+            const event = await page.evaluate(() => window.__rustEventPreview());
+            if (!event.changed || !event.name) {
+              throw new Error('Random world event did not activate: ' + JSON.stringify(event));
+            }
+            console.log('Farm, building scale and random event tests passed:',
+              JSON.stringify({farm,buildScale,event:event.name}));
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             for (const [label, progress, path, minAngle, maxAngle] of [
               ['windup', 0.18, '/tmp/rust-axe-windup.png', -0.30, -0.05],
@@ -210,7 +227,53 @@ jobs:
             if (legacyErrors.length) throw new Error('Legacy save browser errors: ' + legacyErrors.join(' | '));
             await legacyContext.close();
             console.log('Legacy-save migration test passed.');
-            console.log('Browser smoke test passed:', JSON.stringify(canvas), 'ocean, NPC, legacy save, inventory, workbench and pickaxe craft OK.');
+
+            const mobileContext = await browser.newContext({
+              viewport: { width: 390, height: 844 },
+              deviceScaleFactor: 1,
+              isMobile: true,
+              hasTouch: true
+            });
+            const mobilePage = await mobileContext.newPage();
+            const mobileErrors = [];
+            mobilePage.on('pageerror', error => mobileErrors.push(error.message));
+            await mobilePage.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'domcontentloaded' });
+            await mobilePage.locator('#loadingScreen').waitFor({ state: 'detached', timeout: 20000 });
+            const mobileVisible = await mobilePage.evaluate(() => window.__rustMobileState());
+            if (!mobileVisible.controlsVisible) {
+              throw new Error('Touch controls are hidden on a mobile viewport');
+            }
+            await mobilePage.locator('#movePad').evaluate(el => {
+              const r = el.getBoundingClientRect();
+              const base = { bubbles: true, pointerId: 51, pointerType: 'touch', isPrimary: true };
+              el.dispatchEvent(new PointerEvent('pointerdown', {
+                ...base, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2
+              }));
+              el.dispatchEvent(new PointerEvent('pointermove', {
+                ...base, clientX: r.left + r.width / 2 + 34, clientY: r.top + r.height / 2 - 20
+              }));
+            });
+            await mobilePage.waitForFunction(() => {
+              const s = window.__rustMobileState();
+              return s.moveX > .2 && s.moveY < -.1;
+            }, null, { timeout: 3000 });
+            await mobilePage.locator('#touchSprint').dispatchEvent('pointerdown', {
+              bubbles: true, pointerId: 52, pointerType: 'touch', isPrimary: true
+            });
+            const sprintState = await mobilePage.evaluate(() => window.__rustMobileState());
+            if (!sprintState.sprint) throw new Error('Mobile sprint button did not activate');
+            await mobilePage.locator('#touchSprint').dispatchEvent('pointerup', {
+              bubbles: true, pointerId: 52, pointerType: 'touch', isPrimary: true
+            });
+            await mobilePage.locator('#touchInventory').click();
+            if (!(await mobilePage.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
+              throw new Error('Mobile inventory button did not open the inventory');
+            }
+            if (mobileErrors.length) throw new Error('Mobile browser errors: ' + mobileErrors.join(' | '));
+            console.log('Mobile controls passed:', JSON.stringify(mobileVisible));
+            await mobileContext.close();
+
+            console.log('Browser smoke test passed:', JSON.stringify(canvas), 'ocean, NPC, farm progression, events, building grid, mobile controls, legacy save, inventory and workbench OK.');
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
