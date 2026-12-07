@@ -659,6 +659,11 @@ const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z]
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);const heldCount=buildHeldTool(eye,forward,now);if(heldCount){bindBuffer(heldBuffer);gl.drawArrays(gl.TRIANGLES,0,heldCount);}
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
+window.__rustSetToolPreview=function(progress){
+ window.__rustToolForceProgress=Math.max(0,Math.min(1,Number(progress)||0));
+ render(performance.now());
+ return window.__rustToolDebug||null;
+};
 let lastFrame=performance.now(),lastHud=0,lastMobBuild=0,walkPhase=0;
 function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
 function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(now-lastMobBuild>16){updateMobsBuffer();lastMobBuild=now;}render(now);requestAnimationFrame(frame);}
