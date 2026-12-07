@@ -132,6 +132,7 @@ jobs:
             }
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             await page.keyboard.press('f');
+            await page.waitForFunction(() => window.__rustToolDebug && window.__rustToolDebug.action === 'attack', null, { timeout: 15000 });
             for (const [label, progress, path] of [
               ['windup', 0.18, '/tmp/rust-axe-windup.png'],
               ['impact', 0.50, '/tmp/rust-axe-impact.png'],
