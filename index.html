@@ -80,6 +80,39 @@ header{height:56px;flex:none;display:flex;align-items:center;justify-content:spa
 button{color:#f4f4ef;background:#182932;border:1px solid #53656c;border-radius:7px;padding:7px 10px;font-weight:700;font-size:11px;cursor:pointer}
 button:hover{background:#29424a;border-color:var(--gold)}button:active{transform:translateY(1px)}
 @media(max-width:720px){header{height:48px;padding:0 9px}.brand{font-size:13px}.sub{display:none}#status{font-size:9px}.playerTag{font-size:10px;min-width:145px;padding:6px 8px}#eventTag{font-size:9px;padding:6px 8px}#bottom{padding:6px}button{padding:6px 8px;font-size:10px}#hint{font-size:9px}}
+
+#touchControls{display:none;position:absolute;inset:0;z-index:5;pointer-events:none;touch-action:none}
+#movePad{position:absolute;left:14px;bottom:15px;width:124px;height:124px;border-radius:50%;border:1px solid rgba(235,244,240,.42);background:radial-gradient(circle,rgba(160,190,186,.14),rgba(7,15,20,.50));box-shadow:0 6px 24px #0007;pointer-events:auto;touch-action:none}
+#moveKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;border:1px solid rgba(255,255,255,.62);background:linear-gradient(145deg,rgba(221,235,224,.78),rgba(91,120,119,.75));box-shadow:0 3px 12px #0008;transform:translate3d(0,0,0);will-change:transform}
+#touchButtons{position:absolute;right:12px;bottom:16px;width:152px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;pointer-events:none}
+#touchButtons button{pointer-events:auto;touch-action:none;min-height:45px;padding:7px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.42);background:rgba(8,19,25,.80);box-shadow:0 5px 16px #0008;color:#fff;font-size:10px;font-weight:900;letter-spacing:.35px;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);user-select:none;-webkit-user-select:none}
+#touchButtons button[data-touch="attack"]{background:rgba(116,51,35,.88);border-color:#d28b68;min-height:52px}
+#touchButtons button[data-touch="interact"]{background:rgba(38,86,69,.9);border-color:#78b39b;min-height:52px}
+#touchButtons button[data-touch="sprint"].active{background:rgba(168,117,43,.9);border-color:#f0c16d}
+#touchHint{position:absolute;right:12px;top:50%;max-width:118px;text-align:right;font-size:9px;line-height:1.35;color:#e3e9e5;text-shadow:0 2px 6px #000;opacity:.72;pointer-events:none}
+@media (pointer:coarse),(max-width:760px){
+ #touchControls{display:block}
+ #bars{display:none}
+ #bottom{padding:5px 6px 7px}
+ #hotbar{gap:4px;margin:0 auto}
+ .hotSlot{width:44px;height:40px;padding:2px}
+ .hotSlot .ico{font-size:15px;line-height:17px;margin-top:3px}
+ .hotSlot .qty{font-size:8px}
+ #feed{left:135px;bottom:12px;max-width:32%;font-size:10px}
+ #interactPrompt{bottom:8px;max-width:52%;white-space:normal;text-align:center}
+ #playerTag{max-width:47%;min-width:0;font-size:9px;line-height:1.35}
+ #eventTag{max-width:46%;font-size:8px;line-height:1.35}
+ #status{font-size:8px}
+}
+@media(max-width:390px){
+ #movePad{width:108px;height:108px;left:9px;bottom:12px}
+ #moveKnob{width:42px;height:42px;margin:-21px}
+ #touchButtons{width:134px;right:8px;bottom:12px;gap:5px}
+ #touchButtons button{min-height:41px;font-size:9px}
+ #touchButtons button[data-touch="attack"],#touchButtons button[data-touch="interact"]{min-height:47px}
+ #hotbar{gap:3px}
+ .hotSlot{width:41px}
+}
 </style>
 </head>
 <body>
@@ -89,6 +122,17 @@ button:hover{background:#29424a;border-color:var(--gold)}button:active{transform
 <canvas id="gl" tabindex="0"></canvas>
 <div class="playerTag" id="playerTag">ИГРОК<br>Загрузка…</div>
 <div id="eventTag">СОБЫТИЕ<br>Разведка острова</div>
+<div id="touchControls" aria-label="Сенсорное управление">
+ <div id="movePad" aria-label="Джойстик движения"><div id="moveKnob"></div></div>
+ <div id="touchButtons">
+  <button id="touchInteract" data-touch="interact" type="button">E · ДЕЙСТВИЕ</button>
+  <button id="touchAttack" data-touch="attack" type="button">УДАР</button>
+  <button id="touchSprint" data-touch="sprint" type="button">БЕГ</button>
+  <button id="touchEat" data-touch="eat" type="button">ЕДА</button>
+  <button id="touchInventory" data-touch="inventory" type="button">СУМКА</button>
+ </div>
+ <div id="touchHint">Веди пальцем по свободной части экрана — обзор</div>
+</div>
 <div class="vignette"></div><div class="cross"></div><div id="feed"></div><div id="interactPrompt"></div>
 <div id="inventoryPanel">
  <div class="invHead"><div>ИНВЕНТАРЬ <small id="invSelection"></small></div><button id="invClose">ЗАКРЫТЬ ✕</button></div>
@@ -631,6 +675,44 @@ if(Math.abs(gamepadState.rx)+Math.abs(gamepadState.ry)>.02){player.yaw-=gamepadS
 if(inventoryOpen){if(padEdge(pad,1)){toggleInventory(false);return;}if(padEdge(pad,0)){const panel=document.getElementById("inventoryPanel");if(!panel.contains(document.activeElement)){const first=Array.from(panel.querySelectorAll("button:not(:disabled)")).find(b=>b.getClientRects().length>0);if(first)first.focus();}else if(document.activeElement&&document.activeElement.click)document.activeElement.click();}if(padEdge(pad,12)||padEdge(pad,13)||padEdge(pad,14)||padEdge(pad,15))focusInventoryStep();return;}
 if(padEdge(pad,0))interact();if(padEdge(pad,1))toggleInventory(true);if(padEdge(pad,2))attack();if(padEdge(pad,3))eat();if(padEdge(pad,4))cycleHotbar(-1);if(padEdge(pad,5))cycleHotbar(1);
 if(padEdge(pad,12))build("foundation");if(padEdge(pad,15))build("wall");if(padEdge(pad,13))build("fire");if(padEdge(pad,14))build("door");}
+const mobileMove={x:0,y:0};let mobileSprint=false,movePointerId=null;
+const movePad=document.getElementById("movePad"),moveKnob=document.getElementById("moveKnob");
+function updateMoveStick(e){
+ if(!movePad||!moveKnob)return;
+ const rect=movePad.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
+ const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),distance=Math.hypot(dx,dy);
+ const scale=distance>radius?radius/(distance||1):1,px=dx*scale,py=dy*scale;
+ const rawX=px/radius,rawY=py/radius,mag=Math.hypot(rawX,rawY),dead=.12;
+ const strength=mag<=dead?0:Math.min(1,(mag-dead)/(1-dead));
+ mobileMove.x=mag?rawX/mag*strength:0;mobileMove.y=mag?rawY/mag*strength:0;
+ moveKnob.style.transform="translate3d("+px+"px,"+py+"px,0)";
+}
+function resetMoveStick(){
+ movePointerId=null;mobileMove.x=0;mobileMove.y=0;
+ if(moveKnob)moveKnob.style.transform="translate3d(0,0,0)";
+}
+if(movePad){
+ movePad.addEventListener("pointerdown",e=>{e.preventDefault();movePointerId=e.pointerId;try{movePad.setPointerCapture(e.pointerId);}catch(err){}updateMoveStick(e);});
+ movePad.addEventListener("pointermove",e=>{if(e.pointerId===movePointerId){e.preventDefault();updateMoveStick(e);}});
+ const releaseMove=e=>{if(e.pointerId===movePointerId)resetMoveStick();};
+ movePad.addEventListener("pointerup",releaseMove);movePad.addEventListener("pointercancel",releaseMove);movePad.addEventListener("lostpointercapture",releaseMove);
+}
+function bindTouchAction(id,fn){
+ const el=document.getElementById(id);
+ if(el)el.addEventListener("click",e=>{e.preventDefault();fn();});
+}
+bindTouchAction("touchInteract",()=>interact());
+bindTouchAction("touchAttack",()=>attack());
+bindTouchAction("touchEat",()=>eat());
+bindTouchAction("touchInventory",()=>toggleInventory());
+const sprintButton=document.getElementById("touchSprint");
+if(sprintButton){
+ const sprintOn=e=>{e.preventDefault();mobileSprint=true;sprintButton.classList.add("active");};
+ const sprintOff=e=>{e.preventDefault();mobileSprint=false;sprintButton.classList.remove("active");};
+ sprintButton.addEventListener("pointerdown",sprintOn);sprintButton.addEventListener("pointerup",sprintOff);
+ sprintButton.addEventListener("pointercancel",sprintOff);sprintButton.addEventListener("lostpointercapture",sprintOff);
+}
+window.__rustMobileState=()=>({moveX:mobileMove.x,moveY:mobileMove.y,sprint:mobileSprint,controlsVisible:!!(document.getElementById("touchControls")&&getComputedStyle(document.getElementById("touchControls")).display!=="none")});
 let dragging=false,lastX=0,lastY=0;
 canvas.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;try{canvas.focus({preventScroll:true});}catch(err){canvas.focus();}dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add("dragging");try{canvas.setPointerCapture(e.pointerId);}catch(err){};});
 canvas.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;player.yaw-=dx*.006;player.pitch=Math.max(-1.12,Math.min(1.12,player.pitch-dy*.005));});
@@ -935,8 +1017,13 @@ if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*pace*dt;player.z+=Math.cos(p
 if(keys.has("KeyA")){player.x-=Math.cos(player.yaw)*pace*dt;player.z-=Math.sin(player.yaw)*pace*dt;}
 if(keys.has("KeyD")){player.x+=Math.cos(player.yaw)*pace*dt;player.z+=Math.sin(player.yaw)*pace*dt;}
 if(keys.has("ShiftLeft")||keys.has("ShiftRight")){const boost=terrainY(player.x,player.z)<WATER_Y+.08?1.0:2.1;if(keys.has("KeyW")){player.x+=Math.sin(player.yaw)*boost*dt;player.z-=Math.cos(player.yaw)*boost*dt;}if(keys.has("KeyS")){player.x-=Math.sin(player.yaw)*boost*dt;player.z+=Math.cos(player.yaw)*boost*dt;}}
-const padForward=-gamepadState.ly,padStrafe=gamepadState.lx;if(Math.abs(padForward)+Math.abs(padStrafe)>.015){const run=gamepadState.sprint?1.48:1;player.x+=(Math.sin(player.yaw)*padForward+Math.cos(player.yaw)*padStrafe)*pace*run*dt;player.z+=(-Math.cos(player.yaw)*padForward+Math.sin(player.yaw)*padStrafe)*pace*run*dt;}
-walkBlend+=(((keys.has("KeyW")||keys.has("KeyA")||keys.has("KeyS")||keys.has("KeyD")||Math.abs(gamepadState.lx)+Math.abs(gamepadState.ly)>.12)?1:0)-walkBlend)*Math.min(1,dt*7);walkPhase+=dt*(walkBlend>.08?10:1.6);
+const padForward=-gamepadState.ly,padStrafe=gamepadState.lx;if(Math.abs(mobileMove.x)+Math.abs(mobileMove.y)>.015){
+ const forward=-mobileMove.y,strafe=mobileMove.x,run=mobileSprint?1.48:1;
+ player.x+=(Math.sin(player.yaw)*forward+Math.cos(player.yaw)*strafe)*pace*run*dt;
+ player.z+=(-Math.cos(player.yaw)*forward+Math.sin(player.yaw)*strafe)*pace*run*dt;
+}
+if(Math.abs(padForward)+Math.abs(padStrafe)>.015){const run=gamepadState.sprint?1.48:1;player.x+=(Math.sin(player.yaw)*padForward+Math.cos(player.yaw)*padStrafe)*pace*run*dt;player.z+=(-Math.cos(player.yaw)*padForward+Math.sin(player.yaw)*padStrafe)*pace*run*dt;}
+walkBlend+=(((keys.has("KeyW")||keys.has("KeyA")||keys.has("KeyS")||keys.has("KeyD")||Math.abs(mobileMove.x)+Math.abs(mobileMove.y)>.12||Math.abs(gamepadState.lx)+Math.abs(gamepadState.ly)>.12)?1:0)-walkBlend)*Math.min(1,dt*7);walkPhase+=dt*(walkBlend>.08?10:1.6);
 clampPlayer();
 updateColdExposure(dt);
 if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyB"))build("door");if(press("KeyV"))build("generator");if(press("KeyN"))build("solar");if(press("KeyM"))build("battery");if(press("KeyL"))build("lamp");if(press("KeyP"))build("pole");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
@@ -1085,6 +1172,17 @@ const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z]
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);const heldCount=buildHeldTool(eye,forward,now);if(heldCount){bindBuffer(heldBuffer);gl.drawArrays(gl.TRIANGLES,0,heldCount);}
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
+window.__rustFarmStatsPreview=function(){
+ return{hand:harvestStats("tree",0,false).amount,stoneAxe:harvestStats("tree",1,false).amount,
+  ironAxe:harvestStats("tree",2,false).amount,steelAxe:harvestStats("tree",3,false).amount,
+  boosted:harvestStats("tree",3,true).amount};
+};
+window.__rustEventPreview=function(){
+ const before=eventName;randomEvent();
+ return{name:eventName,changed:eventName!==before,boostSeconds:harvestBoostTimer,stormSeconds:weatherLeft,
+  supplyActive:!!(supply&&supply.active),newNodes:nodes.length,newAnimals:mobs.filter(m=>m.alive).length};
+};
+window.__rustBuildScalePreview=function(){return{grid:BUILD_GRID,footprint:BUILD_FOOTPRINT};};
 window.__rustOceanPreview=function(){
  const saved={x:player.x,z:player.z,cold:player.cold,hp:player.hp,thirst:player.thirst,damageClock:coldDamageClock,feed:feed.textContent,structureCount:structures.length};
  if(msg.timer)clearTimeout(msg.timer);
