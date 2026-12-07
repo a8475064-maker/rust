@@ -628,13 +628,13 @@ function buildHeldTool(eye,forward,now){
  for(let i=0;i<local.length;i+=10){
   const handScale=.72,v=[(local[i]-pivot[0])*handScale,(local[i+1]-pivot[1])*handScale,(local[i+2]-pivot[2])*handScale],n=[local[i+6],local[i+7],local[i+8]];
   const pose=q=>{
-   // Main swing rotates around the view axis: the axe visibly arcs across the screen.
-   const x0=q[0]*ct-q[1]*st;
-   const y0=q[0]*st+q[1]*ct;
-   // Small wrist roll adds depth without hiding the strike.
+   // Main shoulder swing rotates around the view axis, moving the axe across the screen.
+   const x0=q[0]*cp-q[1]*sp;
+   const y0=q[0]*sp+q[1]*cp;
+   // Small wrist roll and depth twist finish the pose.
    const y1=y0*cr-q[2]*sr,z1=y0*sr+q[2]*cr;
-   const yy=y1*cp-z1*sp,zz=y1*sp+z1*cp;
-   return[x0,yy,zz];
+   const x1=x0*ct+z1*st,z2=-x0*st+z1*ct;
+   return[x1,y1,z2];
   };
   const v2=pose(v),n2=pose(n);
   const x=pivot[0]+v2[0],y=pivot[1]+v2[1]+bob+lift,z=pivot[2]+v2[2]+thrust;
