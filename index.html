@@ -134,7 +134,7 @@ function closeLoading(){if(!loadingScreen)return;loadingScreen.classList.add("lo
 const gl=canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"});
 if(!gl){statusEl.textContent="WebGL недоступен";setLoadingProgress(100,"WEBGL НЕ ДОСТУПЕН · ВКЛЮЧИТЕ АППАРАТНОЕ УСКОРЕНИЕ");if(loadPercent)loadPercent.textContent="ERR";return;}
 const vs="precision mediump float;attribute vec3 aPos;attribute vec3 aColor;attribute vec3 aNormal;attribute float aMat;uniform mat4 uVP;uniform float uTime;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;void main(){vec3 p0=aPos;vWater=1.0-step(0.018,abs(aPos.y+2.25));float wave=sin(aPos.x*.14+uTime*1.15)*cos(aPos.z*.12-uTime*.9);p0.y+=vWater*wave*.12;vec4 p=uVP*vec4(p0,1.0);gl_Position=p;vColor=aColor;vWorld=p0;vNormal=aNormal;vMat=aMat;vDepth=p.w;}";
-const fs="precision mediump float;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;uniform vec3 uFog;uniform float uTime;uniform sampler2D uOreTex;float hash21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}vec3 oreSample(vec2 p,vec2 cell){vec2 q=(cell+vec2(.018)+fract(p)*.964)/vec2(3.0,2.0);return texture2D(uOreTex,q).rgb;}void main(){float f=smoothstep(72.0,168.0,vDepth);vec3 base=vColor;vec2 p=vWorld.xz;float broad=noise21(p*2.7);float fine=noise21(p*22.0);float pores=noise21(p*68.0);float greenMask=step(vColor.r*1.34,vColor.g)*step(vColor.b*1.2,vColor.g);float sandMask=(1.0-greenMask)*step(.39,vColor.g)*step(vColor.g*1.06,vColor.r)*step(vColor.b*1.32,vColor.g);float grayMask=1.0-clamp((abs(vColor.r-vColor.g)+abs(vColor.g-vColor.b))*5.0,0.0,1.0);float woodMask=(1.0-greenMask)*(1.0-sandMask)*(1.0-grayMask)*step(vColor.g*.95,vColor.r)*(1.0-step(.72,vColor.r));float leafSpeck=step(.73,fine)*greenMask;base*=1.0+(broad-.5)*.24+(fine-.5)*.10;base=mix(base,base*vec3(.58,.72,.48),leafSpeck*.38);float grain=sin((vWorld.y*17.0+vWorld.x*3.2+vWorld.z*2.1)+broad*3.0);base*=1.0-woodMask*(.11+.08*grain);base=mix(base,base*vec3(.72,.76,.8),grayMask*(.12+(broad-.5)*.2));base*=1.0-sandMask*.08;base*=1.0-(pores-.5)*.11;if(vMat>-.5){float id=clamp(floor(vMat+.5),0.0,5.0);vec2 cell=vec2(mod(id,3.0),floor(id/3.0));vec3 n=abs(normalize(vNormal));n/=max(n.x+n.y+n.z,.0001);vec3 tx=oreSample(vWorld.zy*.23,cell);vec3 ty=oreSample(vWorld.xz*.23,cell);vec3 tz=oreSample(vWorld.xy*.23,cell);vec3 oreCol=tx*n.x+ty*n.y+tz*n.z;float metal=(id<.5?.72:(id<1.5?.82:(id<2.5?.12:(id<3.5?.96:(id<4.5?.34:.08)))));float facetLight=.70+.32*max(max(vColor.r,vColor.g),vColor.b);base=oreCol*facetLight;float spec=pow(max(dot(normalize(vNormal),normalize(vec3(-.43,.82,.37))),0.0),mix(9.0,34.0,metal));base+=vec3(.19,.21,.23)*spec*metal*(.22+fine*.32);base*=.94+noise21(vWorld.xy*8.0)*.12;}if(vWater>.5){float ripple=sin(vWorld.x*.19+uTime*1.2)*cos(vWorld.z*.16-uTime*.9);float shine=smoothstep(.42,.94,ripple);float caustic=noise21(p*3.0+uTime*.08);base=mix(vec3(.006,.045,.105),vec3(.045,.22,.37),shine*.52);base+=vec3(.018,.055,.085)*(0.5+0.5*sin(vWorld.x*.31+vWorld.z*.21+uTime));base+=vec3(.035,.085,.13)*caustic*.22;}gl_FragColor=vec4(mix(base,uFog,f),1.0);}";
+const fs="precision mediump float;varying vec3 vColor;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDepth;varying float vWater;uniform vec3 uFog;uniform float uTime;uniform sampler2D uOreTex;float hash21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}vec3 oreSample(vec2 p,vec2 cell){vec2 q=(cell+vec2(.018)+fract(p)*.964)/vec2(3.0,2.0);return texture2D(uOreTex,q).rgb;}void main(){float f=smoothstep(88.0,202.0,vDepth);vec3 base=vColor;vec2 p=vWorld.xz;float broad=noise21(p*2.7);float fine=noise21(p*22.0);float pores=noise21(p*68.0);float greenMask=step(vColor.r*1.34,vColor.g)*step(vColor.b*1.2,vColor.g);float sandMask=(1.0-greenMask)*step(.39,vColor.g)*step(vColor.g*1.06,vColor.r)*step(vColor.b*1.32,vColor.g);float grayMask=1.0-clamp((abs(vColor.r-vColor.g)+abs(vColor.g-vColor.b))*5.0,0.0,1.0);float woodMask=(1.0-greenMask)*(1.0-sandMask)*(1.0-grayMask)*step(vColor.g*.95,vColor.r)*(1.0-step(.72,vColor.r));float leafSpeck=step(.73,fine)*greenMask;base*=1.0+(broad-.5)*.24+(fine-.5)*.10;base=mix(base,base*vec3(.58,.72,.48),leafSpeck*.38);float grain=sin((vWorld.y*17.0+vWorld.x*3.2+vWorld.z*2.1)+broad*3.0);base*=1.0-woodMask*(.11+.08*grain);base=mix(base,base*vec3(.72,.76,.8),grayMask*(.12+(broad-.5)*.2));base*=1.0-sandMask*.08;base*=1.0-(pores-.5)*.11;vec3 faceNormal=normalize(vNormal);float sunLight=max(dot(faceNormal,normalize(vec3(-.43,.82,.37))),0.0);float skyLight=clamp(faceNormal.y*.5+.5,0.0,1.0);base*=.91+sunLight*.20+skyLight*.055;base=mix(vec3(dot(base,vec3(.299,.587,.114))),base,1.10);base=pow(max(base,vec3(0.0)),vec3(.96));if(vMat>-.5){float id=clamp(floor(vMat+.5),0.0,5.0);vec2 cell=vec2(mod(id,3.0),floor(id/3.0));vec3 n=abs(normalize(vNormal));n/=max(n.x+n.y+n.z,.0001);vec3 tx=oreSample(vWorld.zy*.23,cell);vec3 ty=oreSample(vWorld.xz*.23,cell);vec3 tz=oreSample(vWorld.xy*.23,cell);vec3 oreCol=tx*n.x+ty*n.y+tz*n.z;float metal=(id<.5?.72:(id<1.5?.82:(id<2.5?.12:(id<3.5?.96:(id<4.5?.34:.08)))));float facetLight=.70+.32*max(max(vColor.r,vColor.g),vColor.b);base=oreCol*facetLight;float spec=pow(max(dot(normalize(vNormal),normalize(vec3(-.43,.82,.37))),0.0),mix(9.0,34.0,metal));base+=vec3(.19,.21,.23)*spec*metal*(.22+fine*.32);base*=.94+noise21(vWorld.xy*8.0)*.12;}if(vWater>.5){float ripple=sin(vWorld.x*.19+uTime*1.2)*cos(vWorld.z*.16-uTime*.9);float shine=smoothstep(.42,.94,ripple);float caustic=noise21(p*3.0+uTime*.08);base=mix(vec3(.006,.052,.12),vec3(.095,.30,.46),shine*.54);base+=vec3(.018,.055,.09)*(0.5+0.5*sin(vWorld.x*.31+vWorld.z*.21+uTime));base+=vec3(.035,.09,.15)*caustic*.25;}gl_FragColor=vec4(mix(base,uFog,f),1.0);}";
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS)){statusEl.textContent="Ошибка связи шейдеров: "+(gl.getProgramInfoLog(program)||"неизвестная ошибка");return;}
@@ -206,7 +206,7 @@ function initBots(){
   let nodeId=1000000+i*100;
   const addNode=(type,ore)=>{
    const q=botLocalPoint(i);
-   nodes.push({id:nodeId++,type,ore:ore||undefined,species:type==="tree"?["pine","oak","birch"][nodeId%3]:undefined,x:q.x,z:q.z,hp:3});
+   nodes.push({id:nodeId++,type,ore:ore||undefined,species:type==="tree"?["pine","oak","birch"][nodeId%3]:undefined,x:q.x,z:q.z,hp:3,island:islandIndex});
   };
   for(let k=0;k<9;k++)addNode("tree");
   for(let k=0;k<6;k++)addNode("rock");
@@ -360,7 +360,7 @@ function buildBotModel(out,m){
  }
 }
 
-let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,swingStartedAt=0,swingEndsAt=0,walkBlend=0,toolAction="idle",toolActionDuration=.62,activeWorkbench=null;
+let supply=null,weather="clear",weatherLeft=0,eventTimer=42+rnd()*25,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,swingStartedAt=0,swingEndsAt=0,walkBlend=0,toolAction="idle",toolActionDuration=.62,activeWorkbench=null,resourceRespawnClock=0,lastResourceRespawn=0,harvestBoostTimer=0;
 function startSwing(duration,kind){toolActionDuration=duration||.62;swingStartedAt=performance.now();swingEndsAt=swingStartedAt+toolActionDuration*1000;swingTimer=toolActionDuration;toolAction=kind||"hit";}
 const powerTypes=["generator","solar","battery","lamp","pole"];
 function isPower(s){return powerTypes.includes(s.type);}
@@ -384,16 +384,54 @@ for(const d of decor){const y=terrainY(d.x,d.z);if(d.type==="grass"){for(let k=0
 else if(d.type==="flower"){cylinder(out,d.x,y,d.z,.035,d.size*.65,[.16,.35,.12],4);cone(out,d.x,y+d.size*.55,d.z,.14,.12,[.85,.64,.22],6);}
 else{cylinder(out,d.x,y,d.z,.18,d.size,[.34,.21,.12],6);}}
 for(const s of structures){const y=terrainY(s.x,s.z),yaw=s.yaw||0;
-if(s.type==="foundation")orientedBox(out,s.x,y+.22,s.z,3.2,.42,3.2,[.48,.32,.18],yaw);
-if(s.type==="wall"){orientedBox(out,s.x,y+1.25,s.z,3,2.5,.24,[.43,.28,.16],yaw);for(let k=-1;k<=1;k++){const xx=s.x+Math.cos(yaw)*k*.85,zz=s.z-Math.sin(yaw)*k*.85;orientedBox(out,xx,y+2.58,zz,.13,.18,.28,[.3,.19,.11],yaw);}}
-if(s.type==="door"){orientedBox(out,s.x-Math.cos(yaw)*.95,y+1.2,s.z+Math.sin(yaw)*.95,.22,2.4,.24,[.42,.27,.15],yaw);orientedBox(out,s.x+Math.cos(yaw)*.95,y+1.2,s.z-Math.sin(yaw)*.95,.22,2.4,.24,[.42,.27,.15],yaw);orientedBox(out,s.x,y+2.35,s.z,2.1,.22,.24,[.42,.27,.15],yaw);orientedBox(out,s.x,y+1.05,s.z,1.72,2.05,.14,[.34,.21,.12],yaw);}
-if(s.type==="fire"){for(let i=0;i<4;i++){const a=i*Math.PI/2;box(out,s.x+Math.cos(a)*.25,y+.13,s.z+Math.sin(a)*.25,.95,.18,.18,[.31,.18,.1]);}cone(out,s.x,y+.18,s.z,.32,.95,[.95,.36,.06],6);}
-if(s.type==="generator"){orientedBox(out,s.x,y+.45,s.z,1.25,.9,1.05,[.25,.29,.3],yaw);orientedBox(out,s.x,y+.98,s.z,.82,.18,.75,[.62,.49,.22],yaw);cylinder(out,s.x,y+.55,s.z+.56,.22,.12,[.12,.14,.15],8);}
-if(s.type==="solar"){orientedBox(out,s.x,y+1.05,s.z,2.6,.12,1.7,s.powered?[.18,.42,.72]:[.10,.23,.39],yaw);for(let k=-1;k<=1;k++)orientedBox(out,s.x+Math.cos(yaw)*k*.82,y+.99,s.z-Math.sin(yaw)*k*.82,.025,.13,1.68,[.52,.68,.78],yaw);orientedBox(out,s.x,y+.48,s.z,.12,.95,.12,[.38,.38,.35],yaw);}
-if(s.type==="battery"){orientedBox(out,s.x,y+.52,s.z,1.05,1.04,1.05,[.25,.34,.38],yaw);orientedBox(out,s.x-.25,y+1.08,s.z,.18,.12,.18,[.8,.22,.12],yaw);orientedBox(out,s.x+.25,y+1.08,s.z,.18,.12,.18,[.18,.3,.85],yaw);}
-if(s.type==="lamp"){cylinder(out,s.x,y,s.z,.09,2.3,[.3,.31,.29],7);cone(out,s.x,y+2.3,s.z,.3,.3,s.powered?[1,.83,.32]:[.28,.3,.29],8);}
-if(s.type==="pole"){cylinder(out,s.x,y,s.z,.12,2.9,[.38,.24,.13],6);orientedBox(out,s.x,y+2.9,s.z,.85,.1,.1,[.38,.28,.15],yaw);}
-if(s.type==="bench1"||s.type==="bench2"||s.type==="bench3"){const w=s.type==="bench1"?1.8:s.type==="bench2"?2.2:2.5,col=s.type==="bench1"?[.43,.28,.16]:s.type==="bench2"?[.35,.38,.4]:[.24,.32,.36];orientedBox(out,s.x,y+.92,s.z,w,.18,1.25,col,yaw);for(const dx of[-.72,.72])for(const dz of[-.48,.48])orientedBox(out,s.x+Math.cos(yaw)*dx+Math.sin(yaw)*dz,y+.43,s.z-Math.sin(yaw)*dx+Math.cos(yaw)*dz,.13,.9,.13,[.29,.2,.13],yaw);if(s.type!=="bench1"){orientedBox(out,s.x,y+1.12,s.z-.25,.72,.28,.45,[.18,.24,.28],yaw);cylinder(out,s.x+.48,y+1.1,s.z-.28,.13,.18,[.7,.45,.16],8);}}}
+if(s.type==="foundation")orientedBox(out,s.x,y+.17,s.z,2.86,.34,2.86,[.48,.32,.18],yaw);
+if(s.type==="wall"){
+ orientedBox(out,s.x,y+1.13,s.z,2.84,2.26,.18,[.43,.28,.16],yaw);
+ for(let k=-1;k<=1;k++){const xx=s.x+Math.cos(yaw)*k*1.28,zz=s.z-Math.sin(yaw)*k*1.28;orientedBox(out,xx,y+2.32,zz,.12,.16,.22,[.3,.19,.11],yaw);}
+}
+if(s.type==="door"){
+ orientedBox(out,s.x-Math.cos(yaw)*.88,y+1.08,s.z+Math.sin(yaw)*.88,.18,2.16,.20,[.42,.27,.15],yaw);
+ orientedBox(out,s.x+Math.cos(yaw)*.88,y+1.08,s.z-Math.sin(yaw)*.88,.18,2.16,.20,[.42,.27,.15],yaw);
+ orientedBox(out,s.x,y+2.16,s.z,1.96,.18,.20,[.42,.27,.15],yaw);
+ orientedBox(out,s.x,y+1.00,s.z,1.55,1.88,.12,[.34,.21,.12],yaw);
+}
+if(s.type==="fire"){
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;box(out,s.x+Math.cos(a)*.20,y+.10,s.z+Math.sin(a)*.20,.72,.14,.14,[.31,.18,.1]);}
+ cone(out,s.x,y+.13,s.z,.25,.68,[.95,.36,.06],6);
+}
+if(s.type==="generator"){
+ orientedBox(out,s.x,y+.37,s.z,1.04,.74,.88,[.25,.29,.3],yaw);
+ orientedBox(out,s.x,y+.78,s.z,.70,.14,.62,[.62,.49,.22],yaw);
+ cylinder(out,s.x,y+.43,s.z+.46,.17,.10,[.12,.14,.15],8);
+}
+if(s.type==="solar"){
+ orientedBox(out,s.x,y+.92,s.z,2.25,.10,1.45,s.powered?[.18,.42,.72]:[.10,.23,.39],yaw);
+ for(let k=-1;k<=1;k++)orientedBox(out,s.x+Math.cos(yaw)*k*.72,y+.87,s.z-Math.sin(yaw)*k*.72,.025,.11,1.42,[.52,.68,.78],yaw);
+ orientedBox(out,s.x,y+.42,s.z,.11,.82,.11,[.38,.38,.35],yaw);
+}
+if(s.type==="battery"){
+ orientedBox(out,s.x,y+.45,s.z,.88,.90,.88,[.25,.34,.38],yaw);
+ orientedBox(out,s.x-.21,y+.94,s.z,.14,.10,.14,[.8,.22,.12],yaw);
+ orientedBox(out,s.x+.21,y+.94,s.z,.14,.10,.14,[.18,.3,.85],yaw);
+}
+if(s.type==="lamp"){
+ cylinder(out,s.x,y,s.z,.075,2.0,[.3,.31,.29],7);
+ cone(out,s.x,y+2.0,s.z,.24,.25,s.powered?[1,.83,.32]:[.28,.3,.29],8);
+}
+if(s.type==="pole"){
+ cylinder(out,s.x,y,s.z,.10,2.5,[.38,.24,.13],6);
+ orientedBox(out,s.x,y+2.5,s.z,.72,.09,.09,[.38,.28,.15],yaw);
+}
+if(s.type==="bench1"||s.type==="bench2"||s.type==="bench3"){
+ const w=s.type==="bench1"?1.55:s.type==="bench2"?1.82:2.08;
+ const col=s.type==="bench1"?[.43,.28,.16]:s.type==="bench2"?[.35,.38,.4]:[.24,.32,.36];
+ orientedBox(out,s.x,y+.78,s.z,w,.16,1.08,col,yaw);
+ for(const dx of[-.60,.60])for(const dz of[-.39,.39])orientedBox(out,s.x+Math.cos(yaw)*dx+Math.sin(yaw)*dz,y+.37,s.z-Math.sin(yaw)*dx+Math.cos(yaw)*dz,.12,.74,.12,[.29,.2,.13],yaw);
+ if(s.type!=="bench1"){
+  orientedBox(out,s.x,y+.98,s.z-.20,.64,.24,.40,[.18,.24,.28],yaw);
+  cylinder(out,s.x+.40,y+.96,s.z-.22,.11,.15,[.7,.45,.16],8);
+ }
+}
 const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)for(let j=i+1;j<powerItems.length;j++){const a=powerItems[i],b=powerItems[j];if(Math.hypot(a.x-b.x,a.z-b.z)<=18)cable(out,[a.x,terrainY(a.x,a.z)+2.5,a.z],[b.x,terrainY(b.x,b.z)+2.5,b.z],.045,[.08,.09,.08]);}
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
@@ -520,7 +558,7 @@ function updateColdExposure(dt){
   coldDamageClock=0;
  }
 }
-function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
+function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp,x:n.x,z:n.z,respawn:n.respawnAt?Math.max(0,n.respawnAt-resourceRespawnClock):0})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
 function load(){
  try{
   const raw=localStorage.getItem("rustIslandSoloSave");
@@ -549,8 +587,13 @@ function load(){
    if(!Number.isFinite(player.pitch))player.pitch=0;
   }
   if(Array.isArray(d.nodes)){
-   const map=new Map(d.nodes.filter(n=>n&&Number.isFinite(n.id)&&Number.isFinite(n.hp)).map(n=>[n.id,n.hp]));
-   for(const n of nodes)if(map.has(n.id))n.hp=Math.max(0,map.get(n.id));
+   const map=new Map(d.nodes.filter(n=>n&&Number.isFinite(n.id)&&Number.isFinite(n.hp)).map(n=>[n.id,n]));
+   for(const n of nodes)if(map.has(n.id)){
+    const saved=map.get(n.id);n.hp=Math.max(0,saved.hp);
+    if(Number.isFinite(saved.x))n.x=saved.x;
+    if(Number.isFinite(saved.z))n.z=saved.z;
+    if(Number.isFinite(saved.respawn)&&saved.respawn>0)n.respawnAt=saved.respawn;
+   }
   }
   if(Array.isArray(d.structures)){
    const safeStructures=d.structures.filter(st=>st&&typeof st.type==="string"&&Number.isFinite(st.x)&&Number.isFinite(st.z));
@@ -597,25 +640,54 @@ function benchTier(type){return type==="bench3"?3:type==="bench2"?2:type==="benc
 function benchLabel(tier){return tier===3?"Верстак III":tier===2?"Верстак II":tier===1?"Верстак I":"Верстак";}
 function nearestWorkbench(maxDistance){let best=null,bestDist=maxDistance||4.4;for(const item of structures){const tier=benchTier(item.type);if(!tier)continue;const d=Math.hypot(player.x-item.x,player.z-item.z);if(d<=bestDist){best=item;bestDist=d;}}return best?{object:best,distance:bestDist,tier:benchTier(best.type)}:null;}
 function nearestNode(){const eyeY=terrainY(player.x,player.z)+1.55,fx=Math.sin(player.yaw)*Math.cos(player.pitch),fy=Math.sin(player.pitch),fz=-Math.cos(player.yaw)*Math.cos(player.pitch);let best=null,bestD=4.5;for(const n of nodes){if(n.hp<=0)continue;const tx=n.x-player.x,tz=n.z-player.z,ty=terrainY(n.x,n.z)+.9-eyeY,d=Math.hypot(tx,ty,tz);if(d>bestD)continue;const dp=(tx*fx+ty*fy+tz*fz)/(d||1);if(dp>.68){best=n;bestD=d;}}return best;}
+function harvestStats(type,tier,boosted){
+ const t=Math.max(0,Math.min(3,tier|0));
+ const yields=type==="bush"?[3,3,3,3]:type==="ore"?[1,2,4,6]:[1,3,5,7];
+ const damage=type==="bush"?1:type==="tree"?[1,2,3,4][t]:[1,1,2,3][t];
+ const amount=yields[t];
+ return{amount:boosted?Math.ceil(amount*1.5):amount,damage};
+}
 function interact(){
  if(isColdOcean()){msg("Морская вода холодная и солёная — пить её нельзя! Найди пресную воду или ягоды.");return;}
- if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;player.inv.copper+=5;buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса и +5 меди.");save();return;}
+ if(supply&&supply.active&&Math.hypot(player.x-supply.x,player.z-supply.z)<3){
+  supply.active=false;player.inv.wood+=25;player.inv.stone+=12;player.inv.meat+=3;player.inv.copper+=5;
+  buildWorld();msg("Ящик снабжения найден! +25 дерева, +12 камня, +3 мяса и +5 меди.");save();return;
+ }
  const station=nearestWorkbench(4.6);
  if(station){activeWorkbench=station.object;toggleInventory(true);setInventoryTab("craft");msg("Открыт "+benchLabel(station.tier));return;}
- const n=nearestNode();if(!n){msg("Подойди ближе к объекту и наведи на него прицел.");return;}
+ const n=nearestNode();
+ if(!n){msg("Подойди ближе к объекту и наведи на него прицел.");return;}
  startSwing(.62,"gather");
- const held=quickbar[activeHotbar],stoneAxe=held==="stone_axe"&&player.axe,metalAxe=held==="metal_axe"&&player.tools.metalAxe,steelAxe=held==="steel_axe"&&player.tools.steelAxe,stonePick=held==="pickaxe"&&player.tools.pickaxe,metalPick=held==="metal_pickaxe"&&player.tools.metalPickaxe,steelPick=held==="steel_pickaxe"&&player.tools.steelPickaxe;
-if(n.type==="tree"){const amount=steelAxe?5:metalAxe?4:stoneAxe?2:1;player.inv.wood+=amount;n.hp-=steelAxe?3:metalAxe?3:stoneAxe?2:1;msg("Получено дерева: +"+amount);}
-else if(n.type==="rock"){const amount=steelPick?5:metalPick?4:stonePick?2:1;player.inv.stone+=amount;n.hp-=steelPick?3:metalPick?2:1;msg("Получено камня: +"+amount);}
-else if(n.type==="ore"){const amount=steelPick?5:metalPick?4:stonePick?2:1;player.inv[n.ore]=(player.inv[n.ore]||0)+amount;n.hp-=steelPick?3:metalPick?2:1;msg("Добыта руда "+n.ore+": +"+amount);}
-else{player.inv.berries+=3;n.hp=0;msg("Собрано ягод: +3");}
-if(n.hp<=0)buildWorld();save();}
+ const held=quickbar[activeHotbar],boosted=harvestBoostTimer>0;
+ const axeTier=held==="steel_axe"&&player.tools.steelAxe?3:held==="metal_axe"&&player.tools.metalAxe?2:held==="stone_axe"&&player.axe?1:0;
+ const pickTier=held==="steel_pickaxe"&&player.tools.steelPickaxe?3:held==="metal_pickaxe"&&player.tools.metalPickaxe?2:held==="pickaxe"&&player.tools.pickaxe?1:0;
+ if(n.type==="tree"){
+  const stat=harvestStats("tree",axeTier,boosted);
+  player.inv.wood+=stat.amount;n.hp-=stat.damage;
+  msg("Получено дерева: +"+stat.amount+(boosted?" · бонус события":""));
+ }else if(n.type==="rock"){
+  const stat=harvestStats("rock",pickTier,boosted);
+  player.inv.stone+=stat.amount;n.hp-=stat.damage;
+  msg("Получено камня: +"+stat.amount+(boosted?" · бонус события":""));
+ }else if(n.type==="ore"){
+  const stat=harvestStats("ore",pickTier,boosted);
+  player.inv[n.ore]=(player.inv[n.ore]||0)+stat.amount;n.hp-=stat.damage;
+  msg("Добыта руда "+n.ore+": +"+stat.amount+(boosted?" · бонус события":""));
+ }else{
+  const stat=harvestStats("bush",0,boosted);
+  player.inv.berries+=stat.amount;n.hp=0;
+  msg("Собрано ягод: +"+stat.amount);
+ }
+ if(n.hp<=0){n.respawnAt=resourceRespawnClock+(n.type==="bush"?34:78)+rnd()*38;buildWorld();}
+ save();
+}
 function craftAxe(){if(player.axe){msg("Каменный топор уже создан.");return;}if(player.inv.wood<8||player.inv.stone<4){msg("Для топора нужно 8 дерева и 4 камня.");return;}player.inv.wood-=8;player.inv.stone-=4;player.axe=true;msg("Создан каменный топор! Удары стали сильнее.");save();if(typeof renderInventory==="function")renderInventory();}
 function nearbyBenchTier(){let tier=0;for(const s of structures){const t=benchTier(s.type);if(t&&Math.hypot(player.x-s.x,player.z-s.z)<=6.5)tier=Math.max(tier,t);}return tier;}
+const BUILD_GRID=3,BUILD_FOOTPRINT=2.86;
 function build(type){const costs={foundation:{wood:20,stone:0},wall:{wood:12,stone:0},door:{wood:14,iron:3},fire:{wood:8,stone:5},bench1:{wood:40,stone:20},bench2:{wood:80,stone:40,iron:20,copper:10},bench3:{wood:120,stone:60,iron:40,silver:20,sulfur:20},generator:{wood:15,iron:12,copper:8,sulfur:4},solar:{wood:8,iron:8,copper:6},battery:{wood:5,iron:8,copper:12},lamp:{wood:2,copper:4},pole:{wood:4,copper:2}};
 const required={bench2:1,bench3:2,door:1,generator:3,solar:3,battery:3,lamp:3,pole:3};const need=required[type]||0;if(nearbyBenchTier()<need){msg("Для этой постройки нужен верстак "+need+" рядом.");return;}
 const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)<cost[k]){msg("Не хватает ресурсов: "+Object.entries(cost).filter(([r,n])=>(player.inv[r]||0)<n).map(([r,n])=>r+" "+n).join(", "));return;}
-const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z-Math.cos(player.yaw)*5)/3)*3;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}
+const x=Math.round((player.x+Math.sin(player.yaw)*4.2)/BUILD_GRID)*BUILD_GRID,z=Math.round((player.z-Math.cos(player.yaw)*4.2)/BUILD_GRID)*BUILD_GRID;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}
 for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
 else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.72,"consume");save();}
@@ -677,11 +749,88 @@ for(const lamp of lamps){const on=avail>=5;if(lamp.powered!==on){lamp.powered=on
 const deficit=Math.max(0,use-gen)*step;if(deficit>0){let take=deficit;for(const b of batteries){const d=Math.min(b.charge||0,take);b.charge=(b.charge||0)-d;take-=d;if(take<=0)break;}}else{let extra=(gen-use)*step;for(const b of batteries){const add=Math.min(120-(b.charge||0),extra);b.charge=(b.charge||0)+add;extra-=add;if(extra<=0)break;}}
 totalGen+=gen;totalUse+=use;totalStored+=batteries.reduce((n,b)=>n+(b.charge||0),0);}
 powerInfo={generated:totalGen,used:totalUse,stored:totalStored,daylight:Math.max(0,Math.cos(worldClock*Math.PI*2/240))};return changed;}
-function randomEvent(){const pick=Math.floor(rnd()*4);if(pick===0){const p=randomLandPoint();supply={x:p.x,z:p.z,active:true};eventName="Сброс снабжения";msg("СЛУЧАЙНОЕ СОБЫТИЕ: замечен ящик снабжения! Ищи метку в стороне от себя.");buildWorld();}
-else if(pick===1){for(let i=0;i<2;i++){const a=rnd()*Math.PI*2,r=15+rnd()*5;mobs.push({id:1000+Math.floor(rnd()*100000),type:"wolf",x:player.x+Math.cos(a)*r,z:player.z+Math.sin(a)*r,yaw:rnd()*Math.PI*2,hp:55,speed:2.8,think:0,wander:rnd()*Math.PI*2,attack:0,alive:true});}eventName="Волчья стая";msg("СЛУЧАЙНОЕ СОБЫТИЕ: поблизости появилась волчья стая!");buildMobs();}
-else if(pick===2){weather="storm";weatherLeft=24;eventName="Гроза";msg("СЛУЧАЙНОЕ СОБЫТИЕ: начинается гроза. Следи за жаждой.");}
-else{for(let i=0;i<7;i++){const p=randomLandPoint();nodes.push({id:5000+Math.floor(rnd()*100000),type:"ore",ore:["copper","iron","sulfur","silver","coal"][Math.floor(rnd()*5)],x:p.x,z:p.z,hp:4});}eventName="Новые рудные жилы";msg("СЛУЧАЙНОЕ СОБЫТИЕ: на островах открылись новые рудные жилы!");buildWorld();}
-eventTimer=52+rnd()*35;}
+function eventLandNearPlayer(minDistance,maxDistance){
+ for(let k=0;k<80;k++){
+  const a=rnd()*Math.PI*2,d=minDistance+rnd()*(maxDistance-minDistance);
+  const x=player.x+Math.cos(a)*d,z=player.z+Math.sin(a)*d;
+  if(terrainY(x,z)>WATER_Y+.35)return{x,z};
+ }
+ return randomLandPoint();
+}
+function nextEventNodeId(){
+ let max=0;for(const n of nodes)if(Number.isFinite(n.id))max=Math.max(max,n.id);
+ return max+1;
+}
+function spawnEventAnimal(type,p){
+ mobs.push({id:1000+Math.floor(rnd()*900000),type,x:p.x,z:p.z,y:terrainY(p.x,p.z),yaw:rnd()*Math.PI*2,
+  hp:type==="wolf"?55:type==="boar"?65:40,speed:type==="deer"?2.9:type==="boar"?2.0:2.5,
+  brainTimer:.4+rnd()*2.2,wander:rnd()*Math.PI*2,state:"wander",vx:0,vz:0,
+  walkPhase:rnd()*6.28,animTime:rnd()*8,movingBlend:0,attack:0,alive:true});
+}
+function randomEvent(){
+ const pick=Math.floor(rnd()*7);
+ if(pick===0){
+  const p=eventLandNearPlayer(16,28);
+  supply={x:p.x,z:p.z,active:true,ttl:105};
+  eventName="Сброс снабжения";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: в стороне от тебя упал ящик снабжения! Найди его на острове.");
+  buildWorld();
+ }else if(pick===1){
+  const count=2+Math.floor(rnd()*2);
+  for(let i=0;i<count;i++)spawnEventAnimal("wolf",eventLandNearPlayer(13+i*2,22+i*3));
+  eventName="Волчья стая";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: неподалёку появилась волчья стая. Будь осторожен!");
+  buildMobs();
+ }else if(pick===2){
+  weather="storm";weatherLeft=22+rnd()*18;
+  eventName="Сильная гроза";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: начинается гроза. Во время ливня жажда растёт быстрее.");
+ }else if(pick===3){
+  const ores=["copper","iron","sulfur","silver","coal"],baseId=nextEventNodeId();
+  const count=5+Math.floor(rnd()*4);
+  for(let i=0;i<count;i++){
+   const p=randomLandPoint();
+   nodes.push({id:baseId+i,type:"ore",ore:ores[Math.floor(rnd()*ores.length)],x:p.x,z:p.z,hp:4});
+  }
+  eventName="Новые рудные жилы";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: геологический сдвиг открыл новые залежи руды!");
+  buildWorld();
+ }else if(pick===4){
+  const baseId=nextEventNodeId(),count=6+Math.floor(rnd()*4);
+  for(let i=0;i<count;i++){
+   const p=eventLandNearPlayer(4,34);
+   nodes.push({id:baseId+i,type:"bush",x:p.x,z:p.z,hp:1});
+  }
+  eventName="Урожай ягод";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: на острове выросли новые кусты с ягодами!");
+  buildWorld();
+ }else if(pick===5){
+  const count=2+Math.floor(rnd()*2);
+  for(let i=0;i<count;i++)spawnEventAnimal("deer",eventLandNearPlayer(9,27));
+  eventName="Миграция оленей";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: к острову подошло стадо оленей. Можно добыть мясо и шкуры.");
+  buildMobs();
+ }else{
+  harvestBoostTimer=38;
+  eventName="Быстрая добыча";
+  msg("СЛУЧАЙНОЕ СОБЫТИЕ: богатая жила! Добыча ресурсов увеличена на 50% на 38 секунд.");
+ }
+ eventTimer=58+rnd()*68;
+}
+function respawnResources(dt){
+ resourceRespawnClock+=dt;
+ harvestBoostTimer=Math.max(0,harvestBoostTimer-dt);
+ if(resourceRespawnClock-lastResourceRespawn<1.8)return;
+ lastResourceRespawn=resourceRespawnClock;
+ let restored=0;
+ for(const n of nodes){
+  if(n.hp>0||!Number.isFinite(n.respawnAt)||n.respawnAt>resourceRespawnClock)continue;
+  const p=Number.isInteger(n.island)&&typeof botLocalPoint==="function"?botLocalPoint(n.island):randomLandPoint();
+  n.x=p.x;n.z=p.z;n.hp=n.type==="bush"?1:n.type==="ore"?4:3;
+  delete n.respawnAt;restored++;
+ }
+ if(restored){buildWorld();msg("Ресурсы восстановились: "+restored+" объектов снова доступны для добычи.");}
+}
 function turnToward(current,target,amount){let delta=(target-current+Math.PI*3)%(Math.PI*2)-Math.PI;return current+delta*Math.min(1,amount);}
 function angleDelta(target,current){return Math.atan2(Math.sin(target-current),Math.cos(target-current));}
 function updateMobs(dt){
@@ -791,7 +940,7 @@ walkBlend+=(((keys.has("KeyW")||keys.has("KeyA")||keys.has("KeyS")||keys.has("Ke
 clampPlayer();
 updateColdExposure(dt);
 if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyB"))build("door");if(press("KeyV"))build("generator");if(press("KeyN"))build("solar");if(press("KeyM"))build("battery");if(press("KeyL"))build("lamp");if(press("KeyP"))build("pole");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
-attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);if(updateElectric(dt))buildWorld();
+attackCooldown=Math.max(0,attackCooldown-dt);updateMobs(dt);respawnResources(dt);if(updateElectric(dt))buildWorld();
 survivalClock+=dt;if(survivalClock>10){survivalClock=0;player.hunger=Math.max(0,player.hunger-.65);player.thirst=Math.max(0,player.thirst-(weather==="storm"?1.5:.85));if(player.hunger===0||player.thirst===0)player.hp=Math.max(0,player.hp-1.2);}
 eventTimer-=dt;if(eventTimer<=0)randomEvent();if(weatherLeft>0){weatherLeft-=dt;if(weatherLeft<=0){weather="clear";eventName="Погода успокоилась";msg("Гроза закончилась.");}}
 if(supply&&supply.active){supply.ttl=(supply.ttl||75)-dt;if(supply.ttl<=0){supply.active=false;buildWorld();msg("Ящик снабжения исчез.");}}
@@ -931,7 +1080,7 @@ function buildHeldTool(eye,forward,now){
  return upload(heldBuffer,out,true);
 }
 function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
-const fog=weather==="storm"?[.075,.12,.17]:[.34,.57,.69];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,oreTexture);gl.uniform1i(uOreTex,0);gl.uniform3fv(uFog,new Float32Array(fog));gl.uniform1f(uTime,now*.001);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+const fog=weather==="storm"?[.095,.145,.20]:[.42,.63,.75];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,oreTexture);gl.uniform1i(uOreTex,0);gl.uniform3fv(uFog,new Float32Array(fog));gl.uniform1f(uTime,now*.001);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);const heldCount=buildHeldTool(eye,forward,now);if(heldCount){bindBuffer(heldBuffer);gl.drawArrays(gl.TRIANGLES,0,heldCount);}
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
@@ -988,10 +1137,10 @@ window.__rustSetToolPreview=function(progress){
  return window.__rustPosePreview;
 };
 let lastFrame=performance.now(),lastHud=0,lastMobBuild=0,walkPhase=0;
-function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}const ocean=isColdOcean(),cold=Math.round(player.cold||0),coldLine=ocean?"🌊 ОКЕАН: ХОЛОДНАЯ СОЛЁНАЯ ВОДА · НЕ ПИТЬ":cold>0?"🥶 Холод: "+cold+"%"+(structures.some(st=>st.type==="fire"&&Math.hypot(player.x-st.x,player.z-st.z)<8)?" · согреваешься":""):"🌡 Температура: комфортно";playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>"+coldLine+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>Поселенцы: "+mobs.filter(m=>m.type==="bot").map(m=>m.name+" · T"+m.tier).join(" / ")+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
+function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}const ocean=isColdOcean(),cold=Math.round(player.cold||0),coldLine=ocean?"🌊 ОКЕАН: ХОЛОДНАЯ СОЛЁНАЯ ВОДА · НЕ ПИТЬ":cold>0?"🥶 Холод: "+cold+"%"+(structures.some(st=>st.type==="fire"&&Math.hypot(player.x-st.x,player.z-st.z)<8)?" · согреваешься":""):"🌡 Температура: комфортно";playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>"+coldLine+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек":harvestBoostTimer>0?"Бонус добычи: "+Math.ceil(harvestBoostTimer)+" сек":"Следующее событие через "+Math.ceil(eventTimer)+" сек")+(supply&&supply.active?"<br>Ящик снабжения: "+Math.ceil(supply.ttl||0)+" сек":"")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>Поселенцы: "+mobs.filter(m=>m.type==="bot").map(m=>m.name+" · T"+m.tier).join(" / ")+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
 function frame(now){const dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;update(dt);if(now-lastMobBuild>16){updateMobsBuffer();lastMobBuild=now;}render(now);requestAnimationFrame(frame);}
-setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}},15000);
-window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}});
+setInterval(()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp,x:n.x,z:n.z,respawn:n.respawnAt?Math.max(0,n.respawnAt-resourceRespawnClock):0})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}},15000);
+window.addEventListener("beforeunload",()=>{try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp,x:n.x,z:n.z,respawn:n.respawnAt?Math.max(0,n.respawnAt-resourceRespawnClock):0})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));}catch(e){}});
 window.addEventListener("blur",()=>keys.clear());
 statusEl.textContent="ГОТОВИМ МИР";renderHotbar();
 async function startGameLoading(){
