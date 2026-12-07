@@ -132,7 +132,7 @@ jobs:
             }
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             await page.keyboard.press('f');
-            await page.waitForTimeout(170);
+            await page.waitForTimeout(330);
             await page.screenshot({ path: '/tmp/rust-axe-swing.png' });
             await page.locator('button[data-a="inventory"]').click();
             if (!(await page.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
