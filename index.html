@@ -250,7 +250,7 @@ function initBots(){
   let nodeId=1000000+i*100;
   const addNode=(type,ore)=>{
    const q=botLocalPoint(i);
-   nodes.push({id:nodeId++,type,ore:ore||undefined,species:type==="tree"?["pine","oak","birch"][nodeId%3]:undefined,x:q.x,z:q.z,hp:3,island:islandIndex});
+   nodes.push({id:nodeId++,type,ore:ore||undefined,species:type==="tree"?["pine","oak","birch"][nodeId%3]:undefined,x:q.x,z:q.z,hp:3,island:i});
   };
   for(let k=0;k<9;k++)addNode("tree");
   for(let k=0;k<6;k++)addNode("rock");
