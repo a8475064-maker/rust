@@ -294,10 +294,15 @@ function botFindNode(m,resource){
 }
 function moveBotToward(m,tx,tz,dt,speed,stopDistance){
  const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz),targetYaw=d>.02?Math.atan2(dx,-dz):(m.yaw||0);
- m.yaw=turnToward(m.yaw||0,targetYaw,dt*2.8);
+ const oldYaw=m.yaw||0;
+ m.yaw=turnToward(oldYaw,targetYaw,dt*2.8);
+ const turnDelta=angleDelta(targetYaw,oldYaw);
  const aligned=Math.abs(angleDelta(targetYaw,m.yaw))<.36;
  const moving=d>(stopDistance||1.65)&&aligned;
  const sp=moving?speed:0,brake=moving?4.2:9.5;
+ const leanTarget=Math.max(-.18,Math.min(.18,-turnDelta*.62))+(moving?-.035:0);
+ m.poseRoll=(m.poseRoll||0)+(leanTarget-(m.poseRoll||0))*Math.min(1,dt*8);
+ m.posePitch=(m.posePitch||0)+((moving?-.075:0)-(m.posePitch||0))*Math.min(1,dt*6);
  const vx=Math.sin(m.yaw)*sp,vz=-Math.cos(m.yaw)*sp;
  m.vx=(m.vx||0)+(vx-(m.vx||0))*Math.min(1,dt*brake);
  m.vz=(m.vz||0)+(vz-(m.vz||0))*Math.min(1,dt*brake);
@@ -370,22 +375,31 @@ function updateBot(m,dt){
  }
 }
 function buildBotModel(out,m){
- const phase=m.walkPhase||0,blend=m.movingBlend||0,bob=Math.sin(phase*2)*.035*blend;
+ const phase=m.walkPhase||0,blend=m.movingBlend||0,breath=Math.sin((m.animTime||0)*2.1)*.012;
+ const bob=Math.sin(phase*2)*.038*blend+breath;
  const shirt=m.shirt||[.3,.3,.3],pants=[.16,.19,.20],skin=[.63,.43,.30];
  const helmet=m.tier>=2?[.48,.53,.57]:m.tier===1?[.35,.30,.22]:[.22,.25,.24];
- const armSwing=Math.sin(phase)*.20*blend;
+ const armSwing=Math.sin(phase)*.26*blend;
  mobBox(out,m,0,1.02+bob,0,.55,.57,.34,shirt);
  mobBox(out,m,0,.67+bob,.015,.43,.36,.31,pants);
  mobBall(out,m,0,1.47+bob,-.025,.22,.25,.22,skin,10);
  mobBox(out,m,0,1.67+bob,-.035,.45,.13,.39,helmet);
  mobBox(out,m,0,1.37+bob,-.16,.25,.055,.025,[.10,.12,.12]);
  for(const side of[-1,1]){
+  const arm=armSwing*(side>0?-1:1),shoulder=[side*.29,1.23+bob,0];
+  const elbow=[side*.34,1.10+bob+arm*.55,-.025],hand=[side*.35, .91+bob+arm,-.09];
   mobBall(out,m,side*.105,1.49+bob,-.216,.025,.025,.018,[.035,.035,.03],7);
-  mobLine(out,m,[side*.29,1.23+bob,0],[side*.34,1.00+bob+armSwing,-.06],.105,.085,shirt,8);
-  mobBall(out,m,side*.34,1.00+bob+armSwing,-.06,.09,.09,.09,skin,7);
-  const stride=Math.sin(phase+(side>0?Math.PI:0))*.17*blend;
-  mobLine(out,m,[side*.13,.60+bob,.015],[side*.15+stride,.31+bob,-stride],.115,.085,pants,8);
-  mobLine(out,m,[side*.15+stride,.31+bob,-stride],[side*.15+stride,.10+bob,-stride-.035],.075,.055,[.12,.13,.13],7);
+  mobLine(out,m,shoulder,elbow,.105,.087,shirt,8);
+  mobBall(out,m,elbow[0],elbow[1],elbow[2],.085,.085,.085,shirt,7);
+  mobLine(out,m,elbow,hand,.079,.062,shirt,8);
+  mobBall(out,m,hand[0],hand[1],hand[2],.075,.075,.075,skin,7);
+  const stride=Math.sin(phase+(side>0?Math.PI:0))*.19*blend;
+  const knee=[side*.15+stride*.55,.32+bob+Math.max(0,Math.cos(phase+(side>0?Math.PI:0)))*.045*blend,-stride*.55];
+  const ankle=[side*.15+stride,.105+bob,-stride-.035];
+  mobLine(out,m,[side*.13,.60+bob,.015],knee,.115,.084,pants,8);
+  mobBall(out,m,knee[0],knee[1],knee[2],.09,.09,.09,pants,7);
+  mobLine(out,m,knee,ankle,.078,.055,[.12,.13,.13],8);
+  mobBall(out,m,ankle[0],ankle[1],ankle[2],.067,.06,.07,[.12,.13,.13],7);
   mobBox(out,m,side*.15+stride,.075+bob,-stride-.09,.19,.10,.27,[.10,.11,.11]);
  }
  mobBox(out,m,0,.98+bob,.245,.37,.45,.24,[.19,.22,.22]);
@@ -481,30 +495,79 @@ const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
 function transformed(out,tmp,m){const c=Math.cos(m.yaw),s=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=10){const x=tmp[i],z=tmp[i+2],nx=tmp[i+6],nz=tmp[i+8];out.push(m.x+x*c+z*s,m.y+tmp[i+1],m.z-x*s+z*c,tmp[i+3],tmp[i+4],tmp[i+5],nx*c+nz*s,tmp[i+7],-nx*s+nz*c,tmp[i+9]);}}
-function transformedMob(out,tmp,m){const c=Math.cos(m.yaw),sn=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=10){const x=tmp[i],z=tmp[i+2],nx=tmp[i+6],nz=tmp[i+8];out.push(m.x+x*c-z*sn,m.y+tmp[i+1],m.z+x*sn+z*c,tmp[i+3],tmp[i+4],tmp[i+5],nx*c-nz*sn,tmp[i+7],nx*sn+nz*c,tmp[i+9]);}}
+function transformedMob(out,tmp,m){
+ const c=Math.cos(m.yaw||0),sn=Math.sin(m.yaw||0),roll=m.poseRoll||0,pitch=m.posePitch||0;
+ const cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch),pivot=m.ragdoll?.42:.72;
+ for(let i=0;i<tmp.length;i+=10){
+  const x=tmp[i],y=tmp[i+1]-pivot,z=tmp[i+2],nx=tmp[i+6],ny=tmp[i+7],nz=tmp[i+8];
+  const rx=x*cr-y*sr,ry=x*sr+y*cr,rz=z;
+  const py=ry*cp-rz*sp,pz=ry*sp+rz*cp;
+  const rnx=nx*cr-ny*sr,rny=nx*sr+ny*cr,rnz=nz;
+  const pny=rny*cp-rnz*sp,pnz=rny*sp+rnz*cp;
+  out.push(m.x+rx*c-pz*sn,m.y+pivot+py,m.z+rx*sn+pz,tmp[i+3],tmp[i+4],tmp[i+5],
+   rnx*c-pnz*sn,pny,rnx*sn+pnz*c,tmp[i+9]);
+ }
+}
 function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,color);transformedMob(out,tmp,m);}
 function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformedMob(out,tmp,m);}
 function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformedMob(out,tmp,m);}
 function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformedMob(out,tmp,m);}
 function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){
  const gait=m.movingBlend||0;
- const stride=Math.sin(phase)*.29*gait;
- const lift=Math.pow(Math.max(0,Math.cos(phase)),1.35)*.19*gait;
- const tuck=Math.max(0,Math.cos(phase))*.13*gait;
+ const stride=Math.sin(phase)*.34*gait;
+ const lift=Math.pow(Math.max(0,Math.cos(phase)),1.45)*.22*gait;
+ const tuck=Math.max(0,Math.cos(phase))*.16*gait;
+ const bend=Math.sin(phase+.7)*.075*gait;
  const hip=[x,.67,z];
- const knee=[x+(x<0?-.035:.035),.39+lift*.38+tuck*.18,z+stride*.43];
- const ankle=[x+(x<0?-.02:.02),.115+lift,z+stride];
- const foot=[ankle[0],.07+lift,ankle[2]-.095];
+ const knee=[x+(x<0?-.035:.035)+bend,.39+lift*.38+tuck*.18,z+stride*.43];
+ const ankle=[x+(x<0?-.02:.02)+bend*.55,.115+lift,z+stride];
+ const foot=[ankle[0],.07+lift,ankle[2]-.11];
  mobLine(out,m,hip,knee,upper,upper*.76,fur,8);
  mobBall(out,m,knee[0],knee[1],knee[2],upper*.78,upper*.80,upper*.76,fur,8);
  mobLine(out,m,knee,ankle,lower,lower*.72,fur,8);
  mobBall(out,m,ankle[0],ankle[1],ankle[2],lower*.82,lower*.78,lower*.80,fur,7);
  mobBall(out,m,foot[0],foot[1],foot[2],.085,.058,.14,hoof,7);
 }
+function buildRagdollModel(out,m){
+ const wolf=m.type==="wolf",deer=m.type==="deer",bot=m.type==="bot";
+ const fur=wolf?[.30,.33,.34]:deer?[.45,.29,.16]:bot?[.25,.25,.24]:[.25,.18,.12];
+ const light=wolf?[.43,.45,.45]:deer?[.60,.41,.24]:fur;
+ const hoof=[.11,.10,.09],phase=(m.ragdollPhase||1.7),gait=.18;
+ if(bot){
+  const tier=m.tier;m.tier=0;buildBotModel(out,m);m.tier=tier;return;
+ }
+ mobBall(out,m,0,.78,0,wolf?.40:.39,wolf?.34:.34,wolf?.70:.66,fur,11);
+ mobBall(out,m,0,.79,-.38,wolf?.34:.33,wolf?.31:.30,.40,light,10);
+ mobBall(out,m,0,.78,.43,.34,.28,.34,[fur[0]*.68,fur[1]*.65,fur[2]*.62],9);
+ mobLine(out,m,[0,.90,-.54],[0,1.02,-.78],.18,.13,fur,8);
+ mobBall(out,m,0,1.02,-.84,.22,.20,.27,light,10);
+ mobBall(out,m,0,.98,-1.03,.12,.09,.17,[.16,.14,.12],8);
+ for(const side of[-1,1]){
+  mobLine(out,m,[side*.15,1.13,-.77],[side*.20,1.31,-.82],.08,.015,fur,7);
+  mobBall(out,m,side*.22,1.03,-.93,.035,.03,.035,[.18,.16,.12],6);
+ }
+ for(const x of[-1,1])for(const z of[-1,1]){
+  const ph=phase+(x<0?Math.PI:0)+(z<0?0:Math.PI);
+  mobLeg(out,m,x*.22,z*.40,ph,.10,.07,fur,hoof);
+ }
+ mobLine(out,m,[0,.88,.57],[.02,.72,.92],.08,.03,fur,7);
+ if(deer){
+  mobLine(out,m,[0,1.05,-.70],[0,1.45,-.66],.14,.08,light,8);
+  for(const side of[-1,1])mobLine(out,m,[side*.10,1.45,-.67],[side*.20,1.88,-.70],.04,.02,[.55,.40,.25],7);
+ }
+ if(!wolf&&!deer){
+  mobBall(out,m,0,.63,-.98,.17,.12,.18,[.15,.11,.08],8);
+  mobBall(out,m,0,.62,-1.16,.11,.07,.08,[.08,.06,.05],7);
+ }
+}
 function buildMobs(){
  const out=[];
  for(const m of mobs){
-  if(!m.alive)continue;
+  if(!m.alive){
+   if(!(m.ragdollTime>0))continue;
+   m.y=terrainY(m.x,m.z)+(m.ragdollHeight||0);
+   buildRagdollModel(out,m);continue;
+  }
   m.y=terrainY(m.x,m.z);
   if(m.type==="bot"){buildBotModel(out,m);continue;}
   const wolf=m.type==="wolf",deer=m.type==="deer",boar=!wolf&&!deer;
@@ -774,8 +837,36 @@ const x=Math.round((player.x+Math.sin(player.yaw)*4.2)/BUILD_GRID)*BUILD_GRID,z=
 for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
 else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.72,"consume");save();}
-function attack(){if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive||m.type==="bot")continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
-if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const held=quickbar[activeHotbar],damage=held==="spear"&&player.tools.spear?42:held==="steel_axe"&&player.tools.steelAxe?46:held==="metal_axe"&&player.tools.metalAxe?40:held==="stone_axe"&&player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
+function beginRagdoll(m,dirX,dirZ){
+ m.alive=false;m.ragdoll=true;m.ragdollTime=8.5;m.ragdollHeight=.12;m.ragdollVY=2.25;
+ m.ragdollVX=dirX*1.45+(m.vx||0)*.30;m.ragdollVZ=dirZ*1.45+(m.vz||0)*.30;
+ m.ragdollRoll=m.poseRoll||0;m.ragdollPitch=m.posePitch||0;
+ m.ragdollTargetRoll=(rnd()<.5?-1:1)*(m.type==="deer"?.98:1.28);
+ m.ragdollTargetPitch=(rnd()-.5)*.24;m.ragdollRollVelocity=(rnd()-.5)*3.3;
+ m.ragdollPitchVelocity=(rnd()-.5)*1.4;m.ragdollPhase=1.1+rnd()*3;
+ m.movingBlend=0;m.vx=0;m.vz=0;
+ if(m.type==="bot")releaseBotTarget(m);
+}
+function attack(){
+ if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");
+ const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;
+ for(const m of mobs){
+  if(!m.alive)continue;
+  const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);
+  if(d<best&&dotp>.05){target=m;best=d;}
+ }
+ if(!target){msg("Удар не попал. Подойди ближе к зверю или поселенцу.");return;}
+ const held=quickbar[activeHotbar],damage=held==="spear"&&player.tools.spear?42:held==="steel_axe"&&player.tools.steelAxe?46:held==="metal_axe"&&player.tools.metalAxe?40:held==="stone_axe"&&player.axe?34:14;
+ target.hp-=damage;target.hitTimer=.34;target.hitSign=Math.sign(Math.sin(player.yaw-target.yaw)||1);
+ const name=target.type==="bot"?(target.name||"Поселенец"):target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан";
+ msg(name+" получил "+damage+" урона.");
+ if(target.hp<=0){
+  beginRagdoll(target,fx,fz);
+  if(target.type==="bot"){player.inv.wood+=8;player.inv.stone+=4;msg("Поселенец выбыл из боя. Можно забрать оставшиеся материалы.");}
+  else{player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}
+ }
+ buildMobs();save();
+}
 const itemMeta={
 wood:{name:"Дерево",icon:"🪵",desc:"Основной строительный материал."},stone:{name:"Камень",icon:"🪨",desc:"Используется для инструментов и построек."},copper:{name:"Медь",icon:"🟠",desc:"Проводящий металл для электрических устройств."},iron:{name:"Железо",icon:"⛓️",desc:"Металл для инструментов и оборудования."},sulfur:{name:"Сера",icon:"🟡",desc:"Сырьё для продвинутого производства."},silver:{name:"Серебро",icon:"⚪",desc:"Редкая руда для верстака третьего уровня."},coal:{name:"Уголь",icon:"⬛",desc:"Топливо и сырьё."},berries:{name:"Ягоды",icon:"🫐",desc:"Можно съесть клавишей R."},meat:{name:"Мясо",icon:"🥩",desc:"Восстанавливает сытость."},hide:{name:"Шкура",icon:"🟤",desc:"Материал для будущей экипировки."},stone_axe:{name:"Каменный топор",icon:"🪓",desc:"Ускоряет добычу дерева и усиливает удар."},pickaxe:{name:"Каменная кирка",icon:"⛏️",desc:"Ускоряет добычу камня и руды."},metal_axe:{name:"Железный топор",icon:"🪓",desc:"Продвинутый топор для быстрой рубки."},metal_pickaxe:{name:"Железная кирка",icon:"⛏️",desc:"Продвинутая кирка для добычи руды."},spear:{name:"Копьё",icon:"🔱",desc:"Увеличивает урон в ближнем бою."},steel_axe:{name:"Стальной топор",icon:"🪓",desc:"Инструмент третьего уровня."},steel_pickaxe:{name:"Стальная кирка",icon:"⛏️",desc:"Инструмент третьего уровня."}};
 const quickbar=["stone_axe","pickaxe","berries","meat","spear","wood"];let activeHotbar=0,selectedItem=null,inventoryOpen=false,inventoryTab="items";
@@ -917,10 +1008,31 @@ function respawnResources(dt){
 function turnToward(current,target,amount){let delta=(target-current+Math.PI*3)%(Math.PI*2)-Math.PI;return current+delta*Math.min(1,amount);}
 function angleDelta(target,current){return Math.atan2(Math.sin(target-current),Math.cos(target-current));}
 function updateMobs(dt){
- for(const m of mobs){
-  if(!m.alive)continue;
+ for(let i=mobs.length-1;i>=0;i--){
+  const m=mobs[i];
+  if(!m.alive){
+   if(!(m.ragdollTime>0)){mobs.splice(i,1);continue;}
+   m.ragdollTime=Math.max(0,m.ragdollTime-dt);
+   m.ragdollVY=(m.ragdollVY||0)-9.8*dt;
+   m.ragdollHeight=(m.ragdollHeight||0)+m.ragdollVY*dt;
+   m.x+=(m.ragdollVX||0)*dt;m.z+=(m.ragdollVZ||0)*dt;
+   const drag=Math.exp(-2.8*dt);m.ragdollVX=(m.ragdollVX||0)*drag;m.ragdollVZ=(m.ragdollVZ||0)*drag;
+   if(m.ragdollHeight<=0){
+    m.ragdollHeight=0;m.ragdollVY=0;
+    m.ragdollVX*=Math.exp(-5.5*dt);m.ragdollVZ*=Math.exp(-5.5*dt);
+    m.ragdollRoll+=(m.ragdollTargetRoll-m.ragdollRoll)*Math.min(1,dt*4.2);
+    m.ragdollPitch+=(m.ragdollTargetPitch-m.ragdollPitch)*Math.min(1,dt*4.2);
+   }else{
+    m.ragdollRoll+=(m.ragdollRollVelocity||0)*dt;
+    m.ragdollPitch+=(m.ragdollPitchVelocity||0)*dt;
+   }
+   m.poseRoll=m.ragdollRoll||0;m.posePitch=m.ragdollPitch||0;
+   if(m.ragdollTime<=0){mobs.splice(i,1);buildMobs();}
+   continue;
+  }
   if(m.type==="bot"){updateBot(m,dt);continue;}
   m.animTime=(m.animTime||0)+dt;
+  m.hitTimer=Math.max(0,(m.hitTimer||0)-dt);
   m.attack=Math.max(0,(m.attack||0)-dt);
   m.brainTimer=(m.brainTimer||0)-dt;
   const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);
@@ -998,6 +1110,12 @@ function updateMobs(dt){
   m.vz=(m.vz||0)+(targetVZ-(m.vz||0))*Math.min(1,dt*braking);
   const speed=Math.hypot(m.vx,m.vz);
   m.movingBlend+=(Math.min(1,speed/1.65)-m.movingBlend)*Math.min(1,dt*(mustTurn?11:7));
+  const turnDelta=angleDelta(m.yaw,oldYaw);
+  const hitPulse=m.hitTimer>0?Math.sin((1-m.hitTimer/.34)*Math.PI):0;
+  const rollTarget=Math.max(-.20,Math.min(.20,-turnDelta*3.1))+(m.hitSign||1)*hitPulse*.48;
+  const pitchTarget=(state==="run"||state==="charge"||state==="flee"?-.075:0)+hitPulse*.22;
+  m.poseRoll=(m.poseRoll||0)+(rollTarget-(m.poseRoll||0))*Math.min(1,dt*10);
+  m.posePitch=(m.posePitch||0)+(pitchTarget-(m.posePitch||0))*Math.min(1,dt*9);
   const gaitRate=m.type==="deer"?11.6:m.type==="wolf"?10.0:8.8;
   m.walkPhase=(m.walkPhase||0)+dt*(1.2+speed*gaitRate/3.2);
   if(speed>.035){
@@ -1059,13 +1177,13 @@ function buildHeldTool(eye,forward,now){
    swing=-.18*u;pitch=-.10*u;lift=.035*u;side=.025*u;
   }else if(p<.54){
    const u=ease((p-.22)/.32);
-   swing=-.18+.73*u;pitch=-.10+.26*u;lift=.035+.17*u;reach=.12*u;side=.025-.055*u;
+   swing=-.18+.73*u;pitch=-.10+.26*u;wrist=.16*u;lift=.035+.17*u;reach=.12*u;side=.025-.055*u;
   }else if(p<.70){
    const u=ease((p-.54)/.16);
    swing=.55-.12*u;pitch=.16-.04*u;lift=.205-.035*u;reach=.12;
   }else{
    const u=ease((p-.70)/.30);
-   swing=.43*(1-u);pitch=.12*(1-u);lift=.17*(1-u);reach=.12*(1-u);side=-.03*(1-u);
+   swing=.43*(1-u);pitch=.12*(1-u);wrist=.10*(1-u);lift=.17*(1-u);reach=.12*(1-u);side=-.03*(1-u);
   }
   if(isPick)swing*=.88;
   if(isSpear){swing*=.45;reach+=.12;}
@@ -1075,7 +1193,9 @@ function buildHeldTool(eye,forward,now){
  }
  const idle=Math.sin(now*.0018)*.008;
  swing+=idle+Math.sin(walkPhase)*.010*walkBlend;
- const bob=Math.sin(walkPhase*2)*.012*walkBlend;
+ side+=Math.sin(walkPhase)*.014*walkBlend;
+ wrist+=Math.sin(walkPhase*2)*.035*walkBlend;
+ const bob=Math.sin(walkPhase*2)*.020*walkBlend;
  const local=[],sleeve=[.18,.24,.22],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
 
  // Forearm, wrist and palm form one continuous first-person arm.
@@ -1169,7 +1289,8 @@ function buildHeldTool(eye,forward,now){
 }
 function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
 const fog=weather==="storm"?[.095,.145,.20]:[.42,.63,.75];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,oreTexture);gl.uniform1i(uOreTex,0);gl.uniform3fv(uFog,new Float32Array(fog));gl.uniform1f(uTime,now*.001);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-const eye=[player.x,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62,player.z],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
+const cameraBob=Math.sin(walkPhase*2)*.026*walkBlend,cameraSway=Math.cos(walkPhase)*.012*walkBlend;
+const eye=[player.x+Math.cos(player.yaw)*cameraSway,Math.max(terrainY(player.x,player.z),WATER_Y)+1.62+cameraBob,player.z-Math.sin(player.yaw)*cameraSway],forward=[Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],center=[eye[0]+forward[0],eye[1]+forward[1],eye[2]+forward[2]],vp=multiply(perspective(1.08,w/h,.08,230),lookAt(eye,center,[0,1,0]));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));
 bindBuffer(waterBuffer);gl.drawArrays(gl.TRIANGLES,0,waterCount);bindBuffer(terrainBuffer);gl.drawArrays(gl.TRIANGLES,0,terrainCount);bindBuffer(worldBuffer);gl.drawArrays(gl.TRIANGLES,0,worldCount);bindBuffer(mobBuffer);gl.drawArrays(gl.TRIANGLES,0,mobCount);const heldCount=buildHeldTool(eye,forward,now);if(heldCount){bindBuffer(heldBuffer);gl.drawArrays(gl.TRIANGLES,0,heldCount);}
 if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
