@@ -125,7 +125,20 @@ jobs:
               }));
             });
             await page.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'domcontentloaded' });
-            await page.locator('#loadingScreen').waitFor({ state: 'detached', timeout: 20000 });
+            await page.waitForFunction(() => {
+              const screen = document.getElementById('loadingScreen');
+              const status = document.getElementById('status')?.innerText || '';
+              return !screen || status.includes('ОШИБКА ЗАГРУЗКИ');
+            }, null, { timeout: 20000 }).catch(() => {});
+            const startup = await page.evaluate(() => ({
+              overlay: !!document.getElementById('loadingScreen'),
+              status: document.getElementById('status')?.innerText || '',
+              loadLine: document.getElementById('loadLine')?.innerText || '',
+              loadPercent: document.getElementById('loadPercent')?.innerText || ''
+            }));
+            if (startup.overlay || startup.status.includes('ОШИБКА')) {
+              throw new Error('Game startup did not complete: ' + JSON.stringify({startup,pageErrors}));
+            }
             const canvas = await page.locator('#gl').evaluate(el => ({
               width: el.width, height: el.height,
               webgl: !!(el.getContext('webgl') || el.getContext('experimental-webgl'))
