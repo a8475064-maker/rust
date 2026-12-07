@@ -557,14 +557,16 @@ function buildHeldTool(eye,forward,now){
  const duration=toolActionDuration||.62;
  const p=swingEndsAt>now?Math.max(0,Math.min(1,(now-swingStartedAt)/(swingEndsAt-swingStartedAt))):1;
  if(toolAction!=="idle"&&swingEndsAt&&now>=swingEndsAt){toolAction="idle";swingTimer=0;}
+ window.__rustToolDebug={item:id,count,action:toolAction,progress:p,swingDuration:duration,elapsed:swingStartedAt?now-swingStartedAt:0,chop:toolAction==="idle"?0:undefined};
  const ease=t=>t*t*(3-2*t);
  let chop=0,roll=0,twist=0,lift=0,thrust=0;
  if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
   const power=isAxe?1.0:isPick?.88:.72;
-  if(p<.22)chop=-.42*ease(p/.22);
-  else if(p<.50)chop=-.42+1.72*ease((p-.22)/.28);
-  else if(p<.66)chop=1.30-.18*ease((p-.50)/.16);
-  else chop=1.12*(1-ease((p-.66)/.34));
+  if(p<.22)chop=-.14*ease(p/.22);
+  else if(p<.50)chop=-.14+1.12*ease((p-.22)/.28);
+  else if(p<.66)chop=.98-.12*ease((p-.50)/.16);
+  else chop=.86*(1-ease((p-.66)/.34));
+  if(window.__rustToolDebug)window.__rustToolDebug.chop=chop;
   chop*=power;
   roll=.10*Math.sin(p*Math.PI);
   twist=(isSpear?.12:.055)*Math.sin(p*Math.PI);
@@ -592,8 +594,8 @@ function buildHeldTool(eye,forward,now){
  }
  if(isAxe){
   const zf=1.005,zb=1.085;
-  const outline=[[.105,.24,zf],[.025,.355,zf],[-.105,.415,zf],[-.315,.385,zf],[-.455,.295,zf],[-.445,.195,zf],[-.325,.105,zf],[-.125,.135,zf],[.075,.17,zf]];
-  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.18,.25,zf];
+  const outline=[[.06,.185,zf],[.015,.255,zf],[-.055,.292,zf],[-.205,.278,zf],[-.305,.235,zf],[-.30,.185,zf],[-.215,.135,zf],[-.075,.145,zf],[.045,.155,zf]];
+  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.12,.205,zf];
   const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.51,.57,.60];
   for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.07*Math.sin(i*1.7))));
   for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.68));}
@@ -626,7 +628,7 @@ function buildHeldTool(eye,forward,now){
  }
  const out=[],pivot=[.58,-.63,.24],cp=Math.cos(chop),sp=Math.sin(chop),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
  for(let i=0;i<local.length;i+=10){
-  const handScale=.72,v=[(local[i]-pivot[0])*handScale,(local[i+1]-pivot[1])*handScale,(local[i+2]-pivot[2])*handScale],n=[local[i+6],local[i+7],local[i+8]];
+  const handScale=.62,v=[(local[i]-pivot[0])*handScale,(local[i+1]-pivot[1])*handScale,(local[i+2]-pivot[2])*handScale],n=[local[i+6],local[i+7],local[i+8]];
   const pose=q=>{
    // Main shoulder swing rotates around the view axis, moving the axe across the screen.
    const x0=q[0]*cp-q[1]*sp;
