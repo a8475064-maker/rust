@@ -183,7 +183,7 @@ function initDecor(){decor.length=0;for(let i=0;i<760;i++){const p=randomLandPoi
 for(let i=0;i<65;i++){const p=randomLandPoint();decor.push({type:"log",x:p.x,z:p.z,size:.8+rnd()});}}
 function initMobs(){mobs.length=0;const types=["wolf","wolf","wolf","deer","deer","deer","boar","boar"];for(let i=0;i<types.length;i++){const p=randomLandPoint();mobs.push({id:i,type:types[i],x:p.x,z:p.z,yaw:rnd()*6.28,hp:types[i]==="wolf"?55:types[i]==="boar"?65:40,speed:types[i]==="deer"?2.9:types[i]==="boar"?2.0:2.5,think:0,brainTimer:.5+rnd()*3,wander:rnd()*Math.PI*2,state:rnd()<.48?"idle":"wander",vx:0,vz:0,walkPhase:rnd()*6.28,animTime:rnd()*10,movingBlend:0,attack:0,alive:true});}}
 initNodes();initDecor();initMobs();
-let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,walkBlend=0,toolAction="idle",toolActionDuration=.46,activeWorkbench=null;
+let supply=null,weather="clear",weatherLeft=0,eventTimer=36,eventName="Остров спокоен",survivalClock=0,attackCooldown=0,swingTimer=0,walkBlend=0,toolAction="idle",toolActionDuration=.62,activeWorkbench=null;
 function startSwing(duration,kind){toolActionDuration=duration||.46;swingTimer=Math.max(swingTimer,toolActionDuration);toolAction=kind||"hit";}
 const powerTypes=["generator","solar","battery","lamp","pole"];
 function isPower(s){return powerTypes.includes(s.type);}
@@ -221,10 +221,11 @@ const powerItems=structures.filter(isPower);for(let i=0;i<powerItems.length;i++)
 if(supply&&supply.active){const y=terrainY(supply.x,supply.z);box(out,supply.x,y+.48,supply.z,1.05,.95,1.05,[.57,.25,.12]);box(out,supply.x,y+.98,supply.z,1.12,.13,1.12,[.75,.48,.18]);box(out,supply.x,y+.53,supply.z,.15,1.04,1.08,[.2,.15,.1]);}
 worldCount=upload(worldBuffer,out,false);}
 function transformed(out,tmp,m){const c=Math.cos(m.yaw),s=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=10){const x=tmp[i],z=tmp[i+2],nx=tmp[i+6],nz=tmp[i+8];out.push(m.x+x*c+z*s,m.y+tmp[i+1],m.z-x*s+z*c,tmp[i+3],tmp[i+4],tmp[i+5],nx*c+nz*s,tmp[i+7],-nx*s+nz*c,tmp[i+9]);}}
-function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,color);transformed(out,tmp,m);}
-function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformed(out,tmp,m);}
-function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformed(out,tmp,m);}
-function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformed(out,tmp,m);}
+function transformedMob(out,tmp,m){const c=Math.cos(m.yaw),sn=Math.sin(m.yaw);for(let i=0;i<tmp.length;i+=10){const x=tmp[i],z=tmp[i+2],nx=tmp[i+6],nz=tmp[i+8];out.push(m.x+x*c-z*sn,m.y+tmp[i+1],m.z+x*sn+z*c,tmp[i+3],tmp[i+4],tmp[i+5],nx*c-nz*sn,tmp[i+7],nx*sn+nz*c,tmp[i+9]);}}
+function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,color);transformedMob(out,tmp,m);}
+function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformedMob(out,tmp,m);}
+function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformedMob(out,tmp,m);}
+function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformedMob(out,tmp,m);}
 function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){
  const gait=m.movingBlend||0;
  const stride=Math.sin(phase)*.29*gait;
@@ -353,7 +354,7 @@ function interact(){
  const station=nearestWorkbench(4.6);
  if(station){activeWorkbench=station.object;toggleInventory(true);setInventoryTab("craft");msg("Открыт "+benchLabel(station.tier));return;}
  const n=nearestNode();if(!n){msg("Подойди ближе к объекту и наведи на него прицел.");return;}
- startSwing(.46,"gather");
+ startSwing(.62,"gather");
  const held=quickbar[activeHotbar],stoneAxe=held==="stone_axe"&&player.axe,metalAxe=held==="metal_axe"&&player.tools.metalAxe,steelAxe=held==="steel_axe"&&player.tools.steelAxe,stonePick=held==="pickaxe"&&player.tools.pickaxe,metalPick=held==="metal_pickaxe"&&player.tools.metalPickaxe,steelPick=held==="steel_pickaxe"&&player.tools.steelPickaxe;
 if(n.type==="tree"){const amount=steelAxe?5:metalAxe?4:stoneAxe?2:1;player.inv.wood+=amount;n.hp-=steelAxe?3:metalAxe?3:stoneAxe?2:1;msg("Получено дерева: +"+amount);}
 else if(n.type==="rock"){const amount=steelPick?5:metalPick?4:stonePick?2:1;player.inv.stone+=amount;n.hp-=steelPick?3:metalPick?2:1;msg("Получено камня: +"+amount);}
@@ -368,8 +369,8 @@ const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)
 const x=Math.round((player.x+Math.sin(player.yaw)*5)/3)*3,z=Math.round((player.z-Math.cos(player.yaw)*5)/3)*3;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}
 for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
-else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.55,"consume");save();}
-function attack(){if(attackCooldown>0)return;attackCooldown=.48;startSwing(.46,"attack");const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
+else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.72,"consume");save();}
+function attack(){if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz),dotp=(dx*fx+dz*fz)/(d||1);if(d<best&&dotp>.05){target=m;best=d;}}
 if(!target){msg("Удар не попал. Подойди ближе к зверю.");return;}const held=quickbar[activeHotbar],damage=held==="spear"&&player.tools.spear?42:held==="steel_axe"&&player.tools.steelAxe?46:held==="metal_axe"&&player.tools.metalAxe?40:held==="stone_axe"&&player.axe?34:14;target.hp-=damage;msg((target.type==="wolf"?"Волк":target.type==="deer"?"Олень":"Кабан")+" получил "+damage+" урона.");if(target.hp<=0){target.alive=false;player.inv.meat+=target.type==="deer"?3:2;player.inv.hide+=1;msg("Зверь повержен: добыто мясо и шкура.");}buildMobs();save();}
 const itemMeta={
 wood:{name:"Дерево",icon:"🪵",desc:"Основной строительный материал."},stone:{name:"Камень",icon:"🪨",desc:"Используется для инструментов и построек."},copper:{name:"Медь",icon:"🟠",desc:"Проводящий металл для электрических устройств."},iron:{name:"Железо",icon:"⛓️",desc:"Металл для инструментов и оборудования."},sulfur:{name:"Сера",icon:"🟡",desc:"Сырьё для продвинутого производства."},silver:{name:"Серебро",icon:"⚪",desc:"Редкая руда для верстака третьего уровня."},coal:{name:"Уголь",icon:"⬛",desc:"Топливо и сырьё."},berries:{name:"Ягоды",icon:"🫐",desc:"Можно съесть клавишей R."},meat:{name:"Мясо",icon:"🥩",desc:"Восстанавливает сытость."},hide:{name:"Шкура",icon:"🟤",desc:"Материал для будущей экипировки."},stone_axe:{name:"Каменный топор",icon:"🪓",desc:"Ускоряет добычу дерева и усиливает удар."},pickaxe:{name:"Каменная кирка",icon:"⛏️",desc:"Ускоряет добычу камня и руды."},metal_axe:{name:"Железный топор",icon:"🪓",desc:"Продвинутый топор для быстрой рубки."},metal_pickaxe:{name:"Железная кирка",icon:"⛏️",desc:"Продвинутая кирка для добычи руды."},spear:{name:"Копьё",icon:"🔱",desc:"Увеличивает урон в ближнем бою."},steel_axe:{name:"Стальной топор",icon:"🪓",desc:"Инструмент третьего уровня."},steel_pickaxe:{name:"Стальная кирка",icon:"⛏️",desc:"Инструмент третьего уровня."}};
@@ -433,6 +434,7 @@ else if(pick===2){weather="storm";weatherLeft=24;eventName="Гроза";msg("С�
 else{for(let i=0;i<7;i++){const p=randomLandPoint();nodes.push({id:5000+Math.floor(rnd()*100000),type:"ore",ore:["copper","iron","sulfur","silver","coal"][Math.floor(rnd()*5)],x:p.x,z:p.z,hp:4});}eventName="Новые рудные жилы";msg("СЛУЧАЙНОЕ СОБЫТИЕ: на островах открылись новые рудные жилы!");buildWorld();}
 eventTimer=52+rnd()*35;}
 function turnToward(current,target,amount){let delta=(target-current+Math.PI*3)%(Math.PI*2)-Math.PI;return current+delta*Math.min(1,amount);}
+function angleDelta(target,current){return Math.atan2(Math.sin(target-current),Math.cos(target-current));}
 function updateMobs(dt){
  for(const m of mobs){
   if(!m.alive)continue;
@@ -440,39 +442,88 @@ function updateMobs(dt){
   m.attack=Math.max(0,(m.attack||0)-dt);
   m.brainTimer=(m.brainTimer||0)-dt;
   const dx=player.x-m.x,dz=player.z-m.z,d=Math.hypot(dx,dz);
-  let desiredYaw=m.yaw||0,desiredSpeed=0,state="idle";
-  if(m.type==="wolf"&&d<22){
-   desiredYaw=Math.atan2(dx,-dz);desiredSpeed=d>1.55?3.7:0;state="run";
-  }else if(m.type==="boar"&&d<8.5){
-   desiredYaw=Math.atan2(dx,-dz);desiredSpeed=d>1.7?3.0:0;state="charge";
-  }else if(m.type==="deer"&&d<18){
-   desiredYaw=Math.atan2(-dx,dz);desiredSpeed=5.0;state="flee";
-  }else{
-   if(m.brainTimer<=0){
-    if(m.state==="wander"&&rnd()<.72){m.state="idle";m.brainTimer=1.4+rnd()*3.2;}
-    else{m.state="wander";m.wander=(rnd()-.5)*Math.PI*2;m.brainTimer=2.2+rnd()*4.6;}
-   }
-   if(m.state==="wander"){
-    desiredYaw=m.wander;desiredSpeed=m.type==="deer"?1.5:m.type==="wolf"?1.25:1.0;state="walk";
+  let desiredYaw=m.yaw||0,desiredSpeed=0,state="idle",turnRate=2.5;
+  if(m.type==="wolf"){
+   if(d<22)m.aggro=true;
+   else if(d>28)m.aggro=false;
+   if(m.aggro){
+    desiredYaw=Math.atan2(dx,-dz);
+    turnRate=2.35;
+    const error=Math.abs(angleDelta(desiredYaw,m.yaw||0));
+    const aligned=error<.24;
+    const close=d<2.05;
+    desiredSpeed=aligned&&!close?(d>5?3.15:1.45):0;
+    state=aligned&&!close?"run":"turn";
+    m.turningInPlace=!aligned||close;
    }else{
-    desiredYaw=m.yaw||0;desiredSpeed=0;state="idle";
+    m.turningInPlace=false;
+    if(m.brainTimer<=0){
+     if(m.state==="wander"&&rnd()<.72){m.state="idle";m.brainTimer=1.6+rnd()*3.0;}
+     else{m.state="wander";m.wander=(rnd()-.5)*Math.PI*2;m.brainTimer=2.5+rnd()*4.0;}
+    }
+    if(m.state==="wander"){desiredYaw=m.wander;desiredSpeed=1.15;state="walk";}
+    else{desiredYaw=m.yaw||0;desiredSpeed=0;state="idle";}
+   }
+  }else if(m.type==="boar"){
+   if(d<8.5)m.aggro=true;
+   else if(d>11.5)m.aggro=false;
+   if(m.aggro){
+    desiredYaw=Math.atan2(dx,-dz);
+    const error=Math.abs(angleDelta(desiredYaw,m.yaw||0));
+    const aligned=error<.30,close=d<2.0;
+    desiredSpeed=aligned&&!close?2.45:0;
+    state=aligned&&!close?"charge":"turn";
+    m.turningInPlace=!aligned||close;
+   }else{
+    m.turningInPlace=false;
+    if(m.brainTimer<=0){
+     if(m.state==="wander"&&rnd()<.72){m.state="idle";m.brainTimer=1.8+rnd()*3.2;}
+     else{m.state="wander";m.wander=(rnd()-.5)*Math.PI*2;m.brainTimer=2.3+rnd()*4.2;}
+    }
+    if(m.state==="wander"){desiredYaw=m.wander;desiredSpeed=.9;state="walk";}
+    else{desiredYaw=m.yaw||0;desiredSpeed=0;state="idle";}
+   }
+  }else if(m.type==="deer"){
+   if(d<18)m.aggro=true;
+   else if(d>23)m.aggro=false;
+   if(m.aggro){
+    desiredYaw=Math.atan2(-dx,dz);
+    const error=Math.abs(angleDelta(desiredYaw,m.yaw||0));
+    const aligned=error<.25;
+    desiredSpeed=aligned?4.1:0;
+    state=aligned?"flee":"turn";
+    m.turningInPlace=!aligned;
+   }else{
+    m.turningInPlace=false;
+    if(m.brainTimer<=0){
+     if(m.state==="wander"&&rnd()<.72){m.state="idle";m.brainTimer=1.6+rnd()*3.0;}
+     else{m.state="wander";m.wander=(rnd()-.5)*Math.PI*2;m.brainTimer=2.4+rnd()*4.2;}
+    }
+    if(m.state==="wander"){desiredYaw=m.wander;desiredSpeed=1.25;state="walk";}
+    else{desiredYaw=m.yaw||0;desiredSpeed=0;state="idle";}
    }
   }
-  m.yaw=turnToward(m.yaw||0,desiredYaw,dt*4.8);
-  const accel=state==="run"||state==="flee"||state==="charge"?5.8:3.1;
+  const oldYaw=m.yaw||0;
+  const err=angleDelta(desiredYaw,oldYaw);
+  const turnSpeed=m.type==="wolf"?2.35:m.type==="boar"?2.5:2.9;
+  m.yaw=turnToward(oldYaw,desiredYaw,dt*turnSpeed);
+  const turnError=Math.abs(angleDelta(desiredYaw,m.yaw));
+  const mustTurn=state==="turn"||(m.type==="wolf"&&m.aggro&&turnError>.20)||(m.type==="boar"&&m.aggro&&turnError>.25);
+  if(mustTurn)desiredSpeed=0;
+  const braking=mustTurn?9.5:state==="run"||state==="flee"||state==="charge"?4.8:3.2;
   const targetVX=Math.sin(m.yaw)*desiredSpeed,targetVZ=-Math.cos(m.yaw)*desiredSpeed;
-  m.vx=(m.vx||0)+(targetVX-(m.vx||0))*Math.min(1,dt*accel);
-  m.vz=(m.vz||0)+(targetVZ-(m.vz||0))*Math.min(1,dt*accel);
+  m.vx=(m.vx||0)+(targetVX-(m.vx||0))*Math.min(1,dt*braking);
+  m.vz=(m.vz||0)+(targetVZ-(m.vz||0))*Math.min(1,dt*braking);
   const speed=Math.hypot(m.vx,m.vz);
-  m.movingBlend+=(Math.min(1,speed/1.6)-m.movingBlend)*Math.min(1,dt*7.5);
-  const gaitRate=m.type==="deer"?11.6:m.type==="wolf"?10.4:8.8;
+  m.movingBlend+=(Math.min(1,speed/1.65)-m.movingBlend)*Math.min(1,dt*(mustTurn?11:7));
+  const gaitRate=m.type==="deer"?11.6:m.type==="wolf"?10.0:8.8;
   m.walkPhase=(m.walkPhase||0)+dt*(1.2+speed*gaitRate/3.2);
-  if(speed>.04){
+  if(speed>.035){
    const nx=m.x+m.vx*dt,nz=m.z+m.vz*dt;
    if(terrainY(nx,nz)>WATER_Y+.18){m.x=nx;m.z=nz;}
-   else{m.vx*=.25;m.vz*=.25;m.state="idle";m.brainTimer=.8;}
+   else{m.vx*=.2;m.vz*=.2;m.state="idle";m.aggro=false;m.brainTimer=.8;}
   }
-  m.currentState=state;
+  m.currentState=mustTurn?"turn":state;
   if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){
    player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));
    m.attack=1.25;
@@ -499,69 +550,100 @@ function buildHeldTool(eye,forward,now){
  const id=quickbar[activeHotbar],count=itemCount(id);
  if(!count)return 0;
  const axeIds=["stone_axe","metal_axe","steel_axe"],pickIds=["pickaxe","metal_pickaxe","steel_pickaxe"];
- const isAxe=axeIds.includes(id),isPick=pickIds.includes(id),isSpear=id==="spear",isBerry=id==="berries",isMeat=id==="meat",isWood=id==="wood";
+ const isAxe=axeIds.includes(id),isPick=pickIds.includes(id),isSpear=id==="spear";
+ const isBerry=id==="berries",isMeat=id==="meat",isWood=id==="wood";
  if(!isAxe&&!isPick&&!isSpear&&!isBerry&&!isMeat&&!isWood)return 0;
  const right=norm([Math.cos(player.yaw),0,Math.sin(player.yaw)]),up=norm(cross(right,forward));
- const duration=toolActionDuration||.46,progress=swingTimer>0?1-swingTimer/duration:1;
+ const duration=toolActionDuration||.58;
+ const p=swingTimer>0?Math.max(0,Math.min(1,1-swingTimer/duration)):1;
  const ease=t=>t*t*(3-2*t);
- let pitch=0,roll=0,twist=0,lift=0,push=0;
+ let chop=0,roll=0,twist=0,lift=0,thrust=0;
  if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
-  const strength=isSpear?.82:isPick?.96:1.0;
-  if(progress<.23)pitch=-.34*ease(progress/.23);
-  else if(progress<.68)pitch=-.34+strength*1.52*ease((progress-.23)/.45);
-  else pitch=strength*1.18*(1-ease((progress-.68)/.32));
-  roll=-.28*Math.sin(progress*Math.PI);twist=.16*Math.sin(progress*Math.PI*2);push=Math.sin(progress*Math.PI)*.11;
+  const power=isAxe?1.0:isPick?.88:.72;
+  if(p<.24)chop=-.58*ease(p/.24);
+  else if(p<.50)chop=-.58+1.86*ease((p-.24)/.26);
+  else if(p<.68)chop=1.28-.22*ease((p-.50)/.18);
+  else chop=1.06*(1-ease((p-.68)/.32));
+  chop*=power;
+  roll=.10*Math.sin(p*Math.PI);
+  twist=(isSpear?.12:.055)*Math.sin(p*Math.PI);
+  thrust=isSpear?.26*Math.sin(p*Math.PI):0;
  }else if(toolAction==="consume"){
-  lift=.24*Math.sin(Math.min(1,progress)*Math.PI);pitch=-.55*Math.sin(Math.min(1,progress)*Math.PI);push=-.16*Math.sin(Math.min(1,progress)*Math.PI);
+  lift=.24*Math.sin(p*Math.PI);
+  chop=-.42*Math.sin(p*Math.PI);
+  thrust=-.10*Math.sin(p*Math.PI);
  }
- const idle=Math.sin(now*.0018)*.015;pitch+=idle+Math.sin(walkPhase)*.018*walkBlend;
- const bob=Math.sin(walkPhase*2)*.018*walkBlend;
- const local=[],wood=[.34,.20,.105],woodLight=[.49,.31,.16],sleeve=[.19,.25,.22],skin=[.48,.32,.23],glove=[.25,.17,.12];
- segment(local,[.58,-.59,.30],[.39,-.39,.60],.16,.135,sleeve,10);
- segment(local,[.39,-.39,.60],[.30,-.23,.81],.135,.11,skin,10);
- ellipsoid(local,.29,-.20,.84,.14,.105,.15,glove,10,7);
+ const idle=Math.sin(now*.0018)*.012;
+ chop+=idle+Math.sin(walkPhase)*.012*walkBlend;
+ const bob=Math.sin(walkPhase*2)*.014*walkBlend;
+ const local=[],sleeve=[.17,.23,.21],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
+ // Forearm, wrist and palm. The held object is built through the palm, not beside it.
+ segment(local,[.58,-.63,.24],[.43,-.43,.53],.16,.135,sleeve,10);
+ segment(local,[.43,-.43,.53],[.31,-.23,.80],.135,.105,skin,10);
+ ellipsoid(local,.285,-.205,.855,.135,.105,.15,glove,10,7);
  if(isAxe||isPick||isSpear||isWood){
-  segment(local,[.28,-.20,.85],[.10,.50,1.12],.052,.055,isWood?[.39,.25,.14]:wood,10);
-  segment(local,[.26,-.17,.86],[.17,-.22,.92],.09,.07,glove,8);
-  segment(local,[.22,-.13,.91],[.13,-.04,.96],.047,.034,skin,8);
-  segment(local,[.18,-.11,.94],[.09,-.02,.99],.042,.031,skin,8);
-  segment(local,[.14,-.08,.97],[.07,.01,1.01],.037,.028,skin,8);
+  const grip=[.285,-.185,.865],end=[.12,.59,1.105];
+  segment(local,grip,end,.045,.052,isWood?[.39,.25,.14]:wood,10);
+  // Fingers curl around the handle.
+  segment(local,[.30,-.17,.91],[.20,-.11,.94],.043,.034,skin,8);
+  segment(local,[.29,-.21,.92],[.19,-.17,.96],.041,.032,skin,8);
+  segment(local,[.28,-.24,.90],[.20,-.22,.94],.037,.028,skin,8);
  }
  if(isAxe){
-  const zf=1.105,zb=1.205,outline=[[.015,.43,zf],[-.045,.65,zf],[-.22,.72,zf],[-.39,.66,zf],[-.48,.53,zf],[-.45,.36,zf],[-.33,.27,zf],[-.13,.34,zf]];
-  const back=outline.map(p=>[p[0],p[1],zb]),center=[-.22,.49,zf],metal=id==="steel_axe"?[.80,.86,.89]:id==="metal_axe"?[.63,.70,.74]:[.48,.54,.58];
-  for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.08*Math.sin(i*1.9))));
-  for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.72));}
-  segment(local,[-.42,.38,1.10],[-.48,.54,1.10],.018,.012,[.94,.97,.99],6);
+  const zf=1.085,zb=1.165;
+  const outline=[[.105,.48,zf],[.02,.70,zf],[-.13,.84,zf],[-.38,.79,zf],[-.56,.64,zf],[-.58,.49,zf],[-.47,.34,zf],[-.25,.29,zf],[-.08,.39,zf]];
+  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.27,.56,zf];
+  const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.51,.57,.60];
+  for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.07*Math.sin(i*1.7))));
+  for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.68));}
+  segment(local,[-.48,.43,1.084],[-.57,.59,1.084],.014,.009,[.96,.98,.99],6);
+  // Reinforced socket visible where the axe head meets the haft.
+  segment(local,[.055,.43,1.115],[.13,.63,1.115],.074,.065,[.25,.27,.28],8);
  }else if(isPick){
-  const metal=id==="steel_pickaxe"?[.83,.88,.91]:id==="metal_pickaxe"?[.63,.70,.75]:[.50,.56,.59];
-  segment(local,[-.38,.58,1.10],[.38,.58,1.10],.035,.035,metal,9);
-  segment(local,[-.38,.58,1.10],[-.61,.48,1.10],.085,.008,metal,9);
-  segment(local,[.38,.58,1.10],[.61,.48,1.10],.085,.008,metal,9);
-  segment(local,[-.12,.53,1.10],[.12,.53,1.10],.075,.075,[.32,.36,.38],8);
+  const metal=id==="steel_pickaxe"?[.84,.89,.92]:id==="metal_pickaxe"?[.66,.73,.77]:[.52,.58,.61];
+  segment(local,[-.39,.61,1.10],[.39,.61,1.10],.040,.040,metal,9);
+  segment(local,[-.39,.61,1.10],[-.62,.49,1.10],.080,.009,metal,9);
+  segment(local,[.39,.61,1.10],[.62,.49,1.10],.080,.009,metal,9);
+  segment(local,[-.12,.57,1.10],[.12,.57,1.10],.075,.075,[.29,.32,.34],8);
  }else if(isSpear){
-  segment(local,[.13,.42,1.10],[.10,1.05,1.22],.07,.012,[.56,.60,.59],8);
-  segment(local,[.10,1.00,1.22],[.055,1.30,1.24],.035,.001,[.83,.86,.87],8);
-  segment(local,[.065,.85,1.20],[.16,.91,1.20],.03,.012,[.65,.69,.70],7);
+  segment(local,[.12,.48,1.09],[.10,1.11,1.22],.062,.012,[.56,.60,.59],8);
+  segment(local,[.10,1.06,1.22],[.055,1.34,1.24],.035,.001,[.84,.88,.90],8);
+  segment(local,[.07,.91,1.20],[.16,.98,1.20],.03,.012,[.65,.69,.70],7);
  }else if(isWood){
-  segment(local,[-.12,.16,1.02],[.24,.30,1.18],.16,.145,[.40,.26,.15],10);
- } 
+  ellipsoid(local,.19,.28,1.13,.17,.16,.28,[.40,.26,.15],9,6);
+  ellipsoid(local,.19,.42,1.13,.15,.14,.08,[.62,.43,.27],9,6);
+ }
  if(isBerry){
-  ellipsoid(local,.25,-.03,1.02,.19,.15,.13,[.12,.25,.17],8,5);
-  for(const p of[[.15,.03,1.08],[.27,.10,1.12],[.36,.00,1.08],[.25,-.08,1.16]])ellipsoid(local,p[0],p[1],p[2],.075,.08,.075,[.28,.12,.43],8,5);
+  ellipsoid(local,.245,-.025,1.04,.18,.145,.13,[.12,.25,.17],8,5);
+  for(const q of[[.15,.03,1.10],[.27,.09,1.13],[.35,.00,1.10],[.25,-.08,1.16]])ellipsoid(local,q[0],q[1],q[2],.072,.078,.073,[.28,.12,.43],8,5);
   segment(local,[.23,.10,1.1],[.18,.19,1.12],.025,.004,[.18,.39,.17],6);
  }else if(isMeat){
-  ellipsoid(local,.24,.02,1.08,.20,.15,.17,[.58,.22,.18],10,7);
+  ellipsoid(local,.24,.02,1.075,.20,.15,.17,[.58,.22,.18],10,7);
   ellipsoid(local,.34,-.025,1.12,.13,.12,.14,[.70,.31,.22],8,6);
   segment(local,[.10,.00,1.01],[.015,.09,1.04],.045,.038,[.83,.79,.68],7);
   ellipsoid(local,.005,.10,1.04,.07,.07,.07,[.89,.86,.77],7,5);
  }
- const out=[],pivot=[.39,-.27,.62],cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
+ const out=[],pivot=[.58,-.63,.24],cp=Math.cos(chop),sp=Math.sin(chop),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
  for(let i=0;i<local.length;i+=10){
   const v=[local[i]-pivot[0],local[i+1]-pivot[1],local[i+2]-pivot[2]],n=[local[i+6],local[i+7],local[i+8]];
-  const rotate=q=>{const x=q[0]*cr-q[1]*sr,y=q[0]*sr+q[1]*cr,z=q[2],yy=y*cp-z*sp,zz=y*sp+z*cp;return[x*ct-zz*st,yy,x*st+zz*ct];};
-  const p=rotate(v),nn=rotate(n),x=pivot[0]+p[0],y=pivot[1]+p[1]+bob+lift,z=pivot[2]+p[2]+push;
-  out.push(eye[0]+right[0]*x+up[0]*y+forward[0]*z,eye[1]+right[1]*x+up[1]*y+forward[1]*z,eye[2]+right[2]*x+up[2]*y+forward[2]*z,local[i+3],local[i+4],local[i+5],right[0]*nn[0]+up[0]*nn[1]+forward[0]*nn[2],right[1]*nn[0]+up[1]*nn[1]+forward[1]*nn[2],right[2]*nn[0]+up[2]*nn[1]+forward[2]*nn[2],local[i+9]);
+  const pose=q=>{
+   // Large shoulder-driven chop arc, then a small wrist roll at impact.
+   let x=q[0],y=q[1]*cr-q[2]*sr,z=q[1]*sr+q[2]*cr;
+   const yy=y*cp-z*sp,zz=y*sp+z*cp;
+   x=x*ct+zz*st;const z2=-x*st+zz*ct;
+   return[x,yy,z2];
+  };
+  const v2=pose(v),n2=pose(n);
+  const x=pivot[0]+v2[0],y=pivot[1]+v2[1]+bob+lift,z=pivot[2]+v2[2]+thrust;
+  out.push(
+   eye[0]+right[0]*x+up[0]*y+forward[0]*z,
+   eye[1]+right[1]*x+up[1]*y+forward[1]*z,
+   eye[2]+right[2]*x+up[2]*y+forward[2]*z,
+   local[i+3],local[i+4],local[i+5],
+   right[0]*n2[0]+up[0]*n2[1]+forward[0]*n2[2],
+   right[1]*n2[0]+up[1]*n2[1]+forward[1]*n2[2],
+   right[2]*n2[0]+up[2]*n2[1]+forward[2]*n2[2],local[i+9]
+  );
  }
  return upload(heldBuffer,out,true);
 }
