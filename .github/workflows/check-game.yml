@@ -131,15 +131,16 @@ jobs:
               throw new Error('WebGL canvas did not initialize: ' + JSON.stringify(canvas));
             }
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
-            await page.keyboard.press('f');
-            await page.waitForFunction(() => window.__rustToolDebug && window.__rustToolDebug.action === 'attack', null, { timeout: 15000 });
-            for (const [label, progress, path] of [
-              ['windup', 0.18, '/tmp/rust-axe-windup.png'],
-              ['impact', 0.50, '/tmp/rust-axe-impact.png'],
-              ['return', 0.86, '/tmp/rust-axe-return.png']
+            for (const [label, progress, path, minAngle, maxAngle] of [
+              ['windup', 0.18, '/tmp/rust-axe-windup.png', -0.30, -0.05],
+              ['impact', 0.50, '/tmp/rust-axe-impact.png', 0.35, 0.70],
+              ['return', 0.86, '/tmp/rust-axe-return.png', 0.05, 0.30]
             ]) {
-              const debug = await page.evaluate(value => window.__rustSetToolPreview(value), progress);
-              console.log('axe ' + label + ' debug:', JSON.stringify(debug));
+              const pose = await page.evaluate(value => window.__rustSetToolPreview(value), progress);
+              if (!pose || pose.swing < minAngle || pose.swing > maxAngle) {
+                throw new Error('Unexpected axe ' + label + ' pose: ' + JSON.stringify(pose));
+              }
+              console.log('axe ' + label + ' pose:', JSON.stringify(pose));
               await page.screenshot({ path });
             }
             await page.evaluate(() => { delete window.__rustToolForceProgress; });
