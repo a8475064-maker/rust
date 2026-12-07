@@ -956,6 +956,8 @@ window.__rustOceanPreview=function(){
   updateColdExposure(1);
   result.fireWarms=player.cold<coldBeforeFire;
  }finally{
+  if(msg.timer)clearTimeout(msg.timer);
+  msg.timer=null;
   structures.length=saved.structureCount;
   player.x=saved.x;player.z=saved.z;player.cold=saved.cold;player.hp=saved.hp;player.thirst=saved.thirst;coldDamageClock=saved.damageClock;
   feed.textContent=saved.feed;
