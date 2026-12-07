@@ -187,7 +187,7 @@ function mobBox(out,m,x,y,z,sx,sy,sz,color){const tmp=[];box(tmp,x,y,z,sx,sy,sz,
 function mobCone(out,m,x,y,z,r,h,color){const tmp=[];cone(tmp,x,y,z,r,h,color,7);transformed(out,tmp,m);}
 function mobBall(out,m,x,y,z,rx,ry,rz,color,detail){const tmp=[];ellipsoid(tmp,x,y,z,rx,ry,rz,color,detail||9,6);transformed(out,tmp,m);}
 function mobLine(out,m,a,b,r1,r2,color,detail){const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);transformed(out,tmp,m);}
-function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){const stride=Math.sin(phase)*.24,lift=Math.max(0,Math.cos(phase))*.105,hip=[x,.66,z],knee=[x+(x<0?-.035:.035),.39+lift*.3,z+stride*.42],ankle=[x+(x<0?-.02:.02),.12+lift,z+stride],foot=[ankle[0],.075+lift,ankle[2]-.075];mobLine(out,m,hip,knee,upper,upper*.76,fur,7);mobBall(out,m,knee[0],knee[1],knee[2],upper*.78,upper*.80,upper*.76,fur,7);mobLine(out,m,knee,ankle,lower,lower*.72,fur,7);mobBall(out,m,foot[0],foot[1],foot[2],.085,.065,.13,hoof,7);}
+function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){const gait=m.movingBlend||0,stride=Math.sin(phase)*.24*gait,lift=Math.max(0,Math.cos(phase))*.105*gait,hip=[x,.66,z],knee=[x+(x<0?-.035:.035),.39+lift*.3,z+stride*.42],ankle=[x+(x<0?-.02:.02),.12+lift,z+stride],foot=[ankle[0],.075+lift,ankle[2]-.075];mobLine(out,m,hip,knee,upper,upper*.76,fur,7);mobBall(out,m,knee[0],knee[1],knee[2],upper*.78,upper*.80,upper*.76,fur,7);mobLine(out,m,knee,ankle,lower,lower*.72,fur,7);mobBall(out,m,foot[0],foot[1],foot[2],.085,.065,.13,hoof,7);}
 function buildMobs(){
  const out=[];
  for(const m of mobs){
