@@ -48,7 +48,7 @@ jobs:
           required_hooks = [
               "function startGameLoading", "function buildHeldTool",
               "function initBots", "function updateBot", "function buildBotModel",
-              "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
+              "function isColdOcean", "function updateColdExposure", "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
               "function craftRecipe", 'setInventoryTab("craft")',
               'startSwing(.72,"consume")'
           ]
@@ -135,6 +135,11 @@ jobs:
               const text = document.getElementById('eventTag')?.innerText || '';
               return text.includes('Поселенцы:') && text.includes('Лис');
             }, null, { timeout: 5000 });
+            const ocean = await page.evaluate(() => window.__rustOceanPreview());
+            if (!ocean.ocean || ocean.cold <= 0 || !ocean.drinkRejected) {
+              throw new Error('Cold salty ocean behavior failed: ' + JSON.stringify(ocean));
+            }
+            console.log('Ocean test passed:', JSON.stringify(ocean));
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             for (const [label, progress, path, minAngle, maxAngle] of [
               ['windup', 0.18, '/tmp/rust-axe-windup.png', -0.30, -0.05],
