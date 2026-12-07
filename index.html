@@ -553,94 +553,118 @@ function buildHeldTool(eye,forward,now){
  const isAxe=axeIds.includes(id),isPick=pickIds.includes(id),isSpear=id==="spear";
  const isBerry=id==="berries",isMeat=id==="meat",isWood=id==="wood";
  if(!isAxe&&!isPick&&!isSpear&&!isBerry&&!isMeat&&!isWood)return 0;
- const right=norm([Math.cos(player.yaw),0,Math.sin(player.yaw)]),up=norm(cross(right,forward));
+
  const duration=toolActionDuration||.62;
- const forcedProgress=typeof window.__rustToolForceProgress==="number"?Math.max(0,Math.min(1,window.__rustToolForceProgress)):null;
- const p=forcedProgress!==null?forcedProgress:(swingEndsAt>now?Math.max(0,Math.min(1,(now-swingStartedAt)/(swingEndsAt-swingStartedAt))):1);
- if(forcedProgress===null&&toolAction!=="idle"&&swingEndsAt&&now>=swingEndsAt){toolAction="idle";swingTimer=0;}
- window.__rustToolDebug={item:id,count,action:toolAction,progress:p,swingDuration:duration,elapsed:swingStartedAt?now-swingStartedAt:0,chop:toolAction==="idle"?0:undefined,forced:forcedProgress!==null};
- const ease=t=>t*t*(3-2*t);
- let chop=0,roll=0,twist=0,lift=0,thrust=0;
- if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
-  const power=isAxe?1.0:isPick?.88:.72;
-  if(p<.22)chop=-.14*ease(p/.22);
-  else if(p<.50)chop=-.14+.46*ease((p-.22)/.28);
-  else if(p<.66)chop=.32-.08*ease((p-.50)/.16);
-  else chop=.24*(1-ease((p-.66)/.34));
-  if(window.__rustToolDebug)window.__rustToolDebug.chop=chop;
-  chop*=power;
-  roll=.10*Math.sin(p*Math.PI);
-  twist=(isSpear?.12:.055)*Math.sin(p*Math.PI);
-  thrust=isSpear?.26*Math.sin(p*Math.PI):0;
- }else if(toolAction==="consume"){
-  lift=.24*Math.sin(p*Math.PI);
-  chop=-.42*Math.sin(p*Math.PI);
-  thrust=-.10*Math.sin(p*Math.PI);
+ const forcedProgress=typeof window.__rustToolForceProgress==="number"
+  ?Math.max(0,Math.min(1,window.__rustToolForceProgress)):null;
+ const p=forcedProgress!==null?forcedProgress:
+  (swingEndsAt>now?Math.max(0,Math.min(1,(now-swingStartedAt)/(swingEndsAt-swingStartedAt))):1);
+ if(forcedProgress===null&&toolAction!=="idle"&&swingEndsAt&&now>=swingEndsAt){
+  toolAction="idle";swingTimer=0;
  }
- const idle=Math.sin(now*.0018)*.012;
- chop+=idle+Math.sin(walkPhase)*.012*walkBlend;
- const bob=Math.sin(walkPhase*2)*.014*walkBlend;
- const local=[],sleeve=[.17,.23,.21],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
- // Forearm, wrist and palm. The held object is built through the palm, not beside it.
- segment(local,[.58,-.63,.24],[.43,-.43,.53],.16,.135,sleeve,10);
- segment(local,[.43,-.43,.53],[.31,-.23,.80],.135,.105,skin,10);
- ellipsoid(local,.285,-.205,.855,.135,.105,.15,glove,10,7);
+ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ let swing=0,pitch=0,wrist=0,lift=0,reach=0,side=0;
+ const active=toolAction==="gather"||toolAction==="attack"||toolAction==="hit";
+ if(active){
+  if(p<.22){
+   const u=ease(p/.22);
+   swing=-.18*u;pitch=-.10*u;lift=.035*u;side=.025*u;
+  }else if(p<.54){
+   const u=ease((p-.22)/.32);
+   swing=-.18+.73*u;pitch=-.10+.26*u;lift=.035+.17*u;reach=.12*u;side=.025-.055*u;
+  }else if(p<.70){
+   const u=ease((p-.54)/.16);
+   swing=.55-.12*u;pitch=.16-.04*u;lift=.205-.035*u;reach=.12;
+  }else{
+   const u=ease((p-.70)/.30);
+   swing=.43*(1-u);pitch=.12*(1-u);lift=.17*(1-u);reach=.12*(1-u);side=-.03*(1-u);
+  }
+  if(isPick)swing*=.88;
+  if(isSpear){swing*=.45;reach+=.12;}
+ }else if(toolAction==="consume"){
+  const u=Math.sin(p*Math.PI);
+  lift=.24*u;pitch=-.32*u;reach=-.09*u;
+ }
+ const idle=Math.sin(now*.0018)*.008;
+ swing+=idle+Math.sin(walkPhase)*.010*walkBlend;
+ const bob=Math.sin(walkPhase*2)*.012*walkBlend;
+ const local=[],sleeve=[.18,.24,.22],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
+
+ // Forearm, wrist and palm form one continuous first-person arm.
+ segment(local,[.64,-.70,.20],[.45,-.48,.52],.125,.112,sleeve,10);
+ segment(local,[.45,-.48,.52],[.33,-.27,.76],.105,.085,skin,10);
+ ellipsoid(local,.285,-.225,.815,.112,.088,.12,glove,10,7);
+
  if(isAxe||isPick||isSpear||isWood){
-  const grip=[.285,-.185,.865],end=[.12,.405,1.005];
-  segment(local,grip,end,.045,.052,isWood?[.39,.25,.14]:wood,10);
-  // Fingers curl around the handle.
-  segment(local,[.30,-.17,.91],[.20,-.11,.94],.043,.034,skin,8);
-  segment(local,[.29,-.21,.92],[.19,-.17,.96],.041,.032,skin,8);
-  segment(local,[.28,-.24,.90],[.20,-.22,.94],.037,.028,skin,8);
+  // Short, properly gripped haft; its lower end passes through the palm.
+  const grip=[.285,-.18,.825],headBase=[.035,.365,1.045];
+  segment(local,grip,headBase,.030,.034,isWood?[.39,.25,.14]:wood,10);
+  // Fingers curl around the near side of the haft.
+  segment(local,[.325,-.145,.855],[.225,-.105,.905],.039,.031,skin,8);
+  segment(local,[.315,-.195,.858],[.215,-.165,.908],.036,.029,skin,8);
+  segment(local,[.300,-.238,.850],[.205,-.222,.895],.033,.027,skin,8);
  }
  if(isAxe){
-  const zf=1.005,zb=1.085;
-  const outline=[[.06,.185,zf],[.015,.255,zf],[-.055,.292,zf],[-.205,.278,zf],[-.305,.235,zf],[-.30,.185,zf],[-.215,.135,zf],[-.075,.145,zf],[.045,.155,zf]];
-  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.12,.205,zf];
-  const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.51,.57,.60];
-  for(let i=0;i<outline.length;i++)tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.94+.07*Math.sin(i*1.7))));
-  for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.68));}
-  segment(local,[-.37,.16,1.004],[-.445,.265,1.004],.012,.008,[.96,.98,.99],6);
-  // Compact steel socket around the handle, fully inside the view.
-  segment(local,[.025,.15,1.045],[.13,.37,1.045],.058,.052,[.25,.27,.28],8);
+  const zf=1.045,zb=1.095;
+  const outline=[
+   [.035,.245,zf],[-.060,.205,zf],[-.155,.215,zf],
+   [-.225,.275,zf],[-.245,.355,zf],[-.205,.425,zf],
+   [-.125,.455,zf],[-.045,.425,zf],[.045,.365,zf]
+  ];
+  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.105,.335,zf];
+  const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.53,.59,.62];
+  // Flat forged blade with a bevelled cutting edge and a visible steel cheek.
+  for(let i=0;i<outline.length;i++){
+   tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.96+.06*Math.sin(i*1.6))));
+  }
+  for(let i=0;i<outline.length;i++){
+   const j=(i+1)%outline.length;
+   quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.66));
+  }
+  segment(local,[-.225,.275,1.043],[-.245,.355,1.043],.010,.008,[.96,.98,.99],6);
+  segment(local,[.015,.285,1.065],[.055,.405,1.065],.035,.032,[.25,.28,.30],8);
  }else if(isPick){
   const metal=id==="steel_pickaxe"?[.84,.89,.92]:id==="metal_pickaxe"?[.66,.73,.77]:[.52,.58,.61];
-  segment(local,[-.39,.61,1.10],[.39,.61,1.10],.040,.040,metal,9);
-  segment(local,[-.39,.61,1.10],[-.62,.49,1.10],.080,.009,metal,9);
-  segment(local,[.39,.61,1.10],[.62,.49,1.10],.080,.009,metal,9);
-  segment(local,[-.12,.57,1.10],[.12,.57,1.10],.075,.075,[.29,.32,.34],8);
+  segment(local,[-.205,.405,1.055],[.245,.405,1.055],.026,.026,metal,9);
+  segment(local,[-.205,.405,1.055],[-.285,.335,1.055],.060,.006,metal,9);
+  segment(local,[.245,.405,1.055],[.315,.335,1.055],.060,.006,metal,9);
+  segment(local,[-.015,.365,1.06],[.085,.445,1.06],.043,.038,[.29,.32,.34],8);
  }else if(isSpear){
-  segment(local,[.12,.48,1.09],[.10,1.11,1.22],.062,.012,[.56,.60,.59],8);
-  segment(local,[.10,1.06,1.22],[.055,1.34,1.24],.035,.001,[.84,.88,.90],8);
-  segment(local,[.07,.91,1.20],[.16,.98,1.20],.03,.012,[.65,.69,.70],7);
+  segment(local,[.10,.30,1.035],[.07,.91,1.16],.052,.009,[.56,.60,.59],8);
+  segment(local,[.07,.86,1.16],[.025,1.10,1.18],.029,.001,[.84,.88,.90],8);
+  segment(local,[.045,.72,1.13],[.15,.78,1.13],.022,.010,[.65,.69,.70],7);
  }else if(isWood){
-  ellipsoid(local,.19,.28,1.13,.17,.16,.28,[.40,.26,.15],9,6);
-  ellipsoid(local,.19,.42,1.13,.15,.14,.08,[.62,.43,.27],9,6);
+  ellipsoid(local,.18,.23,1.09,.12,.12,.21,[.40,.26,.15],9,6);
+  ellipsoid(local,.18,.34,1.09,.105,.10,.055,[.62,.43,.27],9,6);
  }
  if(isBerry){
-  ellipsoid(local,.245,-.025,1.04,.18,.145,.13,[.12,.25,.17],8,5);
-  for(const q of[[.15,.03,1.10],[.27,.09,1.13],[.35,.00,1.10],[.25,-.08,1.16]])ellipsoid(local,q[0],q[1],q[2],.072,.078,.073,[.28,.12,.43],8,5);
-  segment(local,[.23,.10,1.1],[.18,.19,1.12],.025,.004,[.18,.39,.17],6);
+  ellipsoid(local,.245,-.025,1.04,.15,.12,.11,[.12,.25,.17],8,5);
+  for(const q of[[.17,.02,1.09],[.27,.07,1.12],[.34,-.01,1.08],[.25,-.07,1.14]])
+   ellipsoid(local,q[0],q[1],q[2],.061,.066,.062,[.28,.12,.43],8,5);
+  segment(local,[.23,.08,1.1],[.18,.15,1.12],.021,.004,[.18,.39,.17],6);
  }else if(isMeat){
-  ellipsoid(local,.24,.02,1.075,.20,.15,.17,[.58,.22,.18],10,7);
-  ellipsoid(local,.34,-.025,1.12,.13,.12,.14,[.70,.31,.22],8,6);
-  segment(local,[.10,.00,1.01],[.015,.09,1.04],.045,.038,[.83,.79,.68],7);
-  ellipsoid(local,.005,.10,1.04,.07,.07,.07,[.89,.86,.77],7,5);
+  ellipsoid(local,.24,.02,1.075,.16,.12,.14,[.58,.22,.18],10,7);
+  ellipsoid(local,.34,-.025,1.12,.105,.10,.115,[.70,.31,.22],8,6);
+  segment(local,[.10,.00,1.01],[.015,.09,1.04],.038,.032,[.83,.79,.68],7);
+  ellipsoid(local,.005,.10,1.04,.058,.058,.058,[.89,.86,.77],7,5);
  }
- const out=[],pivot=[.58,-.63,.24],cp=Math.cos(chop),sp=Math.sin(chop),cr=Math.cos(roll),sr=Math.sin(roll),ct=Math.cos(twist),st=Math.sin(twist);
+
+ const out=[],pivot=[.60,-.64,.21],scale=.52;
+ const cs=Math.cos(swing),ss=Math.sin(swing),cp=Math.cos(pitch),sp=Math.sin(pitch),
+  cw=Math.cos(wrist),sw=Math.sin(wrist);
+ const right=norm([Math.cos(player.yaw),0,Math.sin(player.yaw)]),up=norm(cross(right,forward));
  for(let i=0;i<local.length;i+=10){
-  const handScale=.62,v=[(local[i]-pivot[0])*handScale,(local[i+1]-pivot[1])*handScale,(local[i+2]-pivot[2])*handScale],n=[local[i+6],local[i+7],local[i+8]];
+  const v=[(local[i]-pivot[0])*scale,(local[i+1]-pivot[1])*scale,(local[i+2]-pivot[2])*scale];
+  const n=[local[i+6],local[i+7],local[i+8]];
   const pose=q=>{
-   // Main shoulder swing rotates around the view axis, moving the axe across the screen.
-   const x0=q[0]*cp-q[1]*sp;
-   const y0=q[0]*sp+q[1]*cp;
-   // Small wrist roll and depth twist finish the pose.
-   const y1=y0*cr-q[2]*sr,z1=y0*sr+q[2]*cr;
-   const x1=x0*ct+z1*st,z2=-x0*st+z1*ct;
+   // Shoulder arc in the screen plane, then a short forward wrist turn.
+   const x0=q[0]*cs-q[1]*ss,y0=q[0]*ss+q[1]*cs;
+   const y1=y0*cp-q[2]*sp,z1=y0*sp+q[2]*cp;
+   const x1=x0*cw+z1*sw,z2=-x0*sw+z1*cw;
    return[x1,y1,z2];
   };
   const v2=pose(v),n2=pose(n);
-  const x=pivot[0]+v2[0],y=pivot[1]+v2[1]+bob+lift,z=pivot[2]+v2[2]+thrust;
+  const x=pivot[0]+v2[0]+side,y=pivot[1]+v2[1]+bob+lift,z=pivot[2]+v2[2]+reach;
   out.push(
    eye[0]+right[0]*x+up[0]*y+forward[0]*z,
    eye[1]+right[1]*x+up[1]*y+forward[1]*z,
@@ -651,6 +675,7 @@ function buildHeldTool(eye,forward,now){
    right[2]*n2[0]+up[2]*n2[1]+forward[2]*n2[2],local[i+9]
   );
  }
+ if(forcedProgress!==null)window.__rustPosePreview={progress:p,swing,pitch,lift,reach};
  return upload(heldBuffer,out,true);
 }
 function render(now){const rect=canvas.getBoundingClientRect(),scale=Math.min(2,1920/Math.max(1,rect.width),1080/Math.max(1,rect.height)),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);
@@ -661,8 +686,9 @@ if(now-lastHud>220){updateHud(scale,w,h);lastHud=now;}
 }
 window.__rustSetToolPreview=function(progress){
  window.__rustToolForceProgress=Math.max(0,Math.min(1,Number(progress)||0));
+ window.__rustPosePreview=null;
  render(performance.now());
- return window.__rustToolDebug||null;
+ return window.__rustPosePreview;
 };
 let lastFrame=performance.now(),lastHud=0,lastMobBuild=0,walkPhase=0;
 function updateHud(scale,w,h){const prompt=document.getElementById("interactPrompt"),station=nearestWorkbench(4.6);if(prompt){prompt.style.display=station&&!inventoryOpen?"block":"none";if(station)prompt.textContent="E / A  ·  ОТКРЫТЬ "+benchLabel(station.tier).toUpperCase();}playerTag.innerHTML="<b>ВЫЖИВАНИЕ</b><br>❤ "+Math.ceil(player.hp)+" · Голод "+Math.ceil(player.hunger)+" · Вода "+Math.ceil(player.thirst)+"<br>🪵 "+player.inv.wood+" · Камень "+player.inv.stone+" · Медь "+player.inv.copper+" · Железо "+player.inv.iron+"<br>Сера "+player.inv.sulfur+" · Серебро "+player.inv.silver+" · Уголь "+player.inv.coal+"<br>Ягоды "+player.inv.berries+" · Мясо "+player.inv.meat+(player.axe?" · 🪓 ТОПОР В РУКАХ":"");eventTag.innerHTML="<b>"+eventName.toUpperCase()+"</b><br>"+(weather==="storm"?"Гроза: "+Math.ceil(weatherLeft)+" сек": "Следующее событие примерно через "+Math.ceil(eventTimer)+" сек")+"<br>Животные: "+mobs.filter(m=>m.alive).length+" · ⚡ "+Math.round(powerInfo.generated)+" / "+Math.round(powerInfo.used)+" · 🔋 "+Math.round(powerInfo.stored)+"<br>"+islands.length+" островов · "+w+"×"+h;statusEl.textContent=gamepadState.connected?"XBOX GAMEPAD · ПОДКЛЮЧЁН":"АРХИПЕЛАГ";}
