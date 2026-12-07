@@ -67,7 +67,6 @@ jobs:
           name: rust-island-survival-telegram
           path: |
             dist/RUST-Island-Survival.html
-            dist/RUST-Island-Survival-Telegram.zip
             dist/README-Telegram.txt
           if-no-files-found: error
           retention-days: 30
