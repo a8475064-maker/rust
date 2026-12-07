@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3072" height="2048" viewBox="0 0 3072 2048">
+<title>RUST high resolution seamless ore material atlas</title>
+<defs>
+ <filter id="grainCopper" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".026" numOctaves="5" seed="12" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".17" numOctaves="2" seed="31" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/>
+  <feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".54" intercept=".48"/><feFuncG type="linear" slope=".54" intercept=".48"/><feFuncB type="linear" slope=".54" intercept=".48"/></feComponentTransfer>
+  <feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <filter id="grainIron" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".031" numOctaves="5" seed="29" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".2" numOctaves="2" seed="47" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/><feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".66" intercept=".42"/><feFuncG type="linear" slope=".66" intercept=".42"/><feFuncB type="linear" slope=".66" intercept=".42"/></feComponentTransfer><feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <filter id="grainSulfur" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".024" numOctaves="5" seed="71" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="13" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/><feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".62" intercept=".44"/><feFuncG type="linear" slope=".62" intercept=".44"/><feFuncB type="linear" slope=".62" intercept=".44"/></feComponentTransfer><feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <filter id="grainSilver" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".034" numOctaves="5" seed="91" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="2" seed="19" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/><feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".58" intercept=".46"/><feFuncG type="linear" slope=".58" intercept=".46"/><feFuncB type="linear" slope=".58" intercept=".46"/></feComponentTransfer><feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <filter id="grainCoal" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".029" numOctaves="6" seed="37" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".24" numOctaves="2" seed="52" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/><feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".72" intercept=".32"/><feFuncG type="linear" slope=".72" intercept=".32"/><feFuncB type="linear" slope=".72" intercept=".32"/></feComponentTransfer><feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <filter id="grainStone" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="6" seed="101" stitchTiles="stitch" result="low"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".19" numOctaves="2" seed="8" stitchTiles="stitch" result="high"/>
+  <feBlend in="low" in2="high" mode="multiply" result="detail"/><feColorMatrix in="detail" type="saturate" values="0" result="mono"/>
+  <feComponentTransfer in="mono" result="contrast"><feFuncR type="linear" slope=".68" intercept=".4"/><feFuncG type="linear" slope=".68" intercept=".4"/><feFuncB type="linear" slope=".68" intercept=".4"/></feComponentTransfer><feBlend in="SourceGraphic" in2="contrast" mode="multiply"/>
+ </filter>
+ <pattern id="copper" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#75604f" filter="url(#grainCopper)"/>
+  <path d="M35 105L105 78 151 111 211 84 272 126 345 102 469 147M58 389L126 340 187 362 250 314 317 350 391 300 466 323M101 220L151 188 208 207 255 174 320 199 391 158" fill="none" stroke="#a9572e" stroke-width="22" opacity=".72"/>
+  <path d="M35 105L105 78 151 111 211 84 272 126 345 102 469 147M58 389L126 340 187 362 250 314 317 350 391 300 466 323M101 220L151 188 208 207 255 174 320 199 391 158" fill="none" stroke="#e39a60" stroke-width="5" opacity=".72"/>
+  <g fill="#c56c3b" opacity=".85"><path d="M70 270l34-29 36 15-12 42-43 9zM340 230l28-38 39 15 6 36-45 19zM215 453l30-26 35 10-7 36-41 12zM399 58l27-23 27 16-9 34-32 7z"/></g>
+  <g fill="#e1a16d" opacity=".65"><path d="M92 268l15-13 13 6-7 15zM360 221l12-16 17 7-6 14zM231 450l16-12 13 4-5 14z"/></g>
+  <g fill="#211e1d" opacity=".65"><circle cx="185" cy="275" r="13"/><circle cx="286" cy="71" r="9"/><circle cx="449" cy="420" r="16"/><circle cx="63" cy="463" r="10"/></g>
+ </pattern>
+ <pattern id="iron" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#626b70" filter="url(#grainIron)"/>
+  <path d="M35 126L104 92 161 120 225 83 283 112 354 79 472 115M58 389L130 355 193 376 249 331 320 357 395 317 468 342" fill="none" stroke="#a9b5b9" stroke-width="20" opacity=".65"/>
+  <path d="M35 126L104 92 161 120 225 83 283 112 354 79 472 115M58 389L130 355 193 376 249 331 320 357 395 317 468 342" fill="none" stroke="#d7dddc" stroke-width="5" opacity=".72"/>
+  <g fill="#87949a"><path d="M82 246l36-43 45 13 8 41-47 23zM320 217l34-32 36 13 14 35-45 22zM218 450l30-32 42 13-5 37-41 18z"/></g>
+  <g fill="#8d513a" opacity=".68"><path d="M45 310l43-22 25 12-14 25-42 10zM378 456l48-33 34 8-11 34-51 9zM399 63l29-21 29 13-10 24-34 7z"/></g>
+  <g fill="#d2d7d6" opacity=".5"><circle cx="181" cy="265" r="8"/><circle cx="287" cy="57" r="11"/><circle cx="452" cy="251" r="7"/><circle cx="135" cy="461" r="9"/></g>
+ </pattern>
+ <pattern id="sulfur" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#5c5540" filter="url(#grainSulfur)"/>
+  <g fill="#b89520" opacity=".95"><path d="M58 148l45-76 53 24 11 67-62 37zM230 108l54-66 59 30 9 75-76 27zM355 290l48-73 63 24 9 66-71 40zM112 365l45-63 63 19 17 66-68 30zM245 444l42-51 54 14 7 56-62 22z"/></g>
+  <g fill="#e6c94b" opacity=".9"><path d="M75 143l28-47 32 18-4 40-35 22zM251 103l33-39 34 19 3 39-41 21zM376 286l28-43 39 15 1 36-42 22zM135 359l27-36 37 10 5 38-41 18z"/></g>
+  <g fill="#f3e28a" opacity=".7"><path d="M95 132l10-17 13 7-2 17zM274 92l12-15 13 8 0 16zM397 278l11-18 17 7 0 15zM151 352l12-15 17 4 2 17z"/></g>
+  <g fill="none" stroke="#d5b331" stroke-width="12" opacity=".72"><path d="M42 246l66-33 58 16 62-35 65 21 73-36 99 24M72 466l61-37 57 16 64-35 61 19 61-28"/></g>
+  <g fill="#252522" opacity=".6"><circle cx="196" cy="246" r="17"/><circle cx="315" cy="355" r="12"/><circle cx="74" cy="36" r="9"/></g>
+ </pattern>
+ <pattern id="silver" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#68717a" filter="url(#grainSilver)"/>
+  <path d="M37 106L104 72 165 103 230 68 291 104 365 71 470 110M48 394L116 350 180 374 246 329 315 359 389 315 467 344M101 252L163 215 214 237 279 197 337 224 406 186" fill="none" stroke="#c6d0d5" stroke-width="17" opacity=".72"/>
+  <path d="M37 106L104 72 165 103 230 68 291 104 365 71 470 110M48 394L116 350 180 374 246 329 315 359 389 315 467 344M101 252L163 215 214 237 279 197 337 224 406 186" fill="none" stroke="#f1f5f4" stroke-width="4" opacity=".92"/>
+  <g fill="#dbe1e3" opacity=".85"><path d="M75 174l39-52 45 19 13 51-53 28zM310 272l42-55 49 17 5 50-54 25zM185 437l39-46 46 12 9 49-51 26zM388 65l28-33 39 13-4 39-42 12z"/></g>
+  <g fill="#22292e" opacity=".72"><circle cx="197" cy="288" r="11"/><circle cx="275" cy="50" r="8"/><circle cx="453" cy="448" r="15"/><circle cx="65" cy="456" r="8"/></g>
+ </pattern>
+ <pattern id="coal" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#30363a" filter="url(#grainCoal)"/>
+  <g fill="#111619" opacity=".92"><path d="M35 147l58-72 74 28 21 67-62 48-74-21zM235 111l63-72 76 24 12 79-69 45-74-22zM338 356l61-72 76 31 8 78-73 35-69-27zM98 398l52-69 71 22 17 68-64 44-68-22z"/></g>
+  <g fill="#4e575c" opacity=".88"><path d="M57 139l36-46 43 17 14 45-45 34-43-13zM257 103l41-46 45 16 6 48-44 30-45-14zM360 350l40-46 45 20 4 47-46 26-43-17zM118 392l34-45 42 13 10 42-40 29-42-13z"/></g>
+  <g fill="none" stroke="#778188" stroke-width="5" opacity=".62"><path d="M48 259l67-24 47 17 58-26M254 236l58-24 45 12 60-29M72 464l58-28 45 15 62-23M314 467l48-25 46 15 57-21"/></g>
+  <g fill="#090d0f" opacity=".85"><circle cx="198" cy="281" r="16"/><circle cx="287" cy="62" r="10"/><circle cx="448" cy="246" r="13"/></g>
+ </pattern>
+ <pattern id="stone" width="512" height="512" patternUnits="userSpaceOnUse">
+  <rect width="512" height="512" fill="#687177" filter="url(#grainStone)"/>
+  <g fill="#879197" opacity=".82"><path d="M38 131l53-72 72 24 24 78-66 42-74-27zM248 111l57-67 75 28 12 76-69 43-73-24zM337 356l62-72 73 32 7 75-71 36-69-28zM93 398l51-70 73 23 19 70-68 44-68-26z"/></g>
+  <g fill="#424b51" opacity=".78"><path d="M59 128l31-45 50 16 13 52-45 31-43-16zM269 107l36-42 45 17 7 51-45 30-43-15zM359 350l42-46 43 20 3 46-45 26-43-17zM114 392l34-46 43 14 11 44-43 29-42-15z"/></g>
+  <g fill="none" stroke="#aab2b6" stroke-width="5" opacity=".6"><path d="M45 247l66-30 52 16 63-28M258 243l59-28 52 15 61-27M72 468l55-30 55 15 65-25"/></g>
+  <g fill="#30383e" opacity=".6"><circle cx="196" cy="282" r="14"/><circle cx="284" cy="60" r="9"/><circle cx="451" cy="249" r="12"/></g>
+ </pattern>
+</defs>
+<rect width="1024" height="1024" fill="url(#copper)"/>
+<rect x="1024" width="1024" height="1024" fill="url(#iron)"/>
+<rect x="2048" width="1024" height="1024" fill="url(#sulfur)"/>
+<rect y="1024" width="1024" height="1024" fill="url(#silver)"/>
+<rect x="1024" y="1024" width="1024" height="1024" fill="url(#coal)"/>
+<rect x="2048" y="1024" width="1024" height="1024" fill="url(#stone)"/>
+</svg>
