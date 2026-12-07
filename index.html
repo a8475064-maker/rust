@@ -547,7 +547,8 @@ function mobHeadShape(out,m,tmp,pose){
  for(let i=0;i<tmp.length;i+=10){
   const x=tmp[i]-p[0],y=tmp[i+1]-p[1],z=tmp[i+2]-p[2];
   const hx=x*cy+z*sy,hz=-x*sy+z*cy,hy=y*cp-hz*sp,hz2=y*sp+hz*cp;
-  rot.push(p[0]+hx,p[1]+hy,p[2]+hz2,tmp[i+3],tmp[i+4],tmp[i+5],tmp[i+6],tmp[i+7],tmp[i+8],tmp[i+9]);
+  const nx=tmp[i+6],ny=tmp[i+7],nz=tmp[i+8],hnx=nx*cy+nz*sy,hnz=-nx*sy+nz*cy,hny=ny*cp-hnz*sp,hnz2=ny*sp+hnz*cp;
+  rot.push(p[0]+hx,p[1]+hy,p[2]+hz2,tmp[i+3],tmp[i+4],tmp[i+5],hnx,hny,hnz2,tmp[i+9]);
  }
  transformedMob(out,rot,m);
 }
