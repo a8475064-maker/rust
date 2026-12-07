@@ -418,7 +418,7 @@ function buildBotModel(out,m){
  for(const side of[-1,1]){
   const legPhase=phase+(side>0?Math.PI:0),step=gaitStep(legPhase,.19*blend,.105*blend);
   const stride=step.travel*.19*blend,lift=step.lift;
-  const arm=armSwing*(side>0?-1:1);
+  const arm=armSwing*(side>0?1:-1);
   const shoulder=[side*.29,1.23+bob,0];
   const elbow=[side*.34,1.10+bob+Math.abs(arm)*.035,arm*.20];
   const hand=[side*.35,.91+bob+arm*.10,arm*.58-.045];
@@ -427,13 +427,13 @@ function buildBotModel(out,m){
   mobBall(out,m,elbow[0],elbow[1],elbow[2],.085,.085,.085,shirt,7);
   mobLine(out,m,elbow,hand,.079,.062,shirt,8);
   mobBall(out,m,hand[0],hand[1],hand[2],.075,.075,.075,skin,7);
-  const knee=[side*.15+Math.sign(side)*.012*blend,.32+bob+lift*.34,-stride*.38];
-  const ankle=[side*.15,.105+bob+lift,-stride-.035];
+  const knee=[side*.15+Math.sign(side)*.012*blend,.32+bob+lift*.34,stride*.38];
+  const ankle=[side*.15,.105+bob+lift,stride-.035];
   mobLine(out,m,[side*.13,.60+bob,.015],knee,.115,.084,pants,8);
   mobBall(out,m,knee[0],knee[1],knee[2],.09,.09,.09,pants,7);
   mobLine(out,m,knee,ankle,.078,.055,[.12,.13,.13],8);
   mobBall(out,m,ankle[0],ankle[1],ankle[2],.067,.06,.07,[.12,.13,.13],7);
-  mobBox(out,m,side*.15,.075+bob+lift,-stride-.125,.16,.09,.22,[.10,.11,.11]);
+  mobBox(out,m,side*.15,.075+bob+lift,stride-.125,.16,.09,.22,[.10,.11,.11]);
  }
  mobBox(out,m,0,.98+bob,.245,.37,.45,.24,[.19,.22,.22]);
  mobLine(out,m,[.34,.99+bob,-.06],[.48,.72+bob,-.11],.045,.035,[.30,.22,.13],7);
