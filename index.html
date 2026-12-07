@@ -189,13 +189,30 @@ const BOT_UPGRADES=[
  {wood:24,stone:12,iron:5,copper:3},
  {wood:32,stone:16,iron:8,silver:4,sulfur:4}
 ];
+function botLocalPoint(islandIndex){
+ const island=islands[islandIndex];
+ for(let k=0;k<120;k++){
+  const a=rnd()*Math.PI*2,r=7+rnd()*Math.max(7,island.r*.62);
+  const p={x:island.x+Math.cos(a)*r,z:island.z+Math.sin(a)*r};
+  if(terrainY(p.x,p.z)>WATER_Y+.35)return p;
+ }
+ return{x:island.x,z:island.z};
+}
 function initBots(){
  const names=["Лис","Мира","Кедр"];
  const shirts=[[.39,.27,.16],[.17,.34,.25],[.24,.29,.43]];
  for(let i=0;i<names.length;i++){
-  const angle=i*Math.PI*2/3+rnd()*.22,radius=17+rnd()*7;
-  const p={x:Math.cos(angle)*radius,z:7+Math.sin(angle)*radius};
-  mobs.push({id:100+i,type:"bot",name:names[i],island:0,x:p.x,z:p.z,y:terrainY(p.x,p.z),baseX:p.x,baseZ:p.z,
+  const island=islands[i],p=i===0?{x:-2,z:-4}:{x:island.x+4,z:island.z+3};
+  let nodeId=1000000+i*100;
+  const addNode=(type,ore)=>{
+   const q=botLocalPoint(i);
+   nodes.push({id:nodeId++,type,ore:ore||undefined,species:type==="tree"?["pine","oak","birch"][nodeId%3]:undefined,x:q.x,z:q.z,hp:3});
+  };
+  for(let k=0;k<9;k++)addNode("tree");
+  for(let k=0;k<6;k++)addNode("rock");
+  for(let k=0;k<3;k++)addNode("ore","iron");
+  addNode("ore","copper");addNode("ore","silver");addNode("ore","sulfur");
+  mobs.push({id:100+i,type:"bot",name:names[i],island:i,x:p.x,z:p.z,y:terrainY(p.x,p.z),baseX:p.x,baseZ:p.z,
    yaw:rnd()*Math.PI*2,hp:100,tier:0,toolLevel:0,shirt:shirts[i],
    inv:{wood:2,stone:1,iron:0,copper:0,silver:0,sulfur:0,coal:0},
    targetId:null,brainTimer:.2+i*.35,actionTimer:.25+i*.18,upgradeTimer:0,
