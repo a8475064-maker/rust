@@ -133,10 +133,13 @@ jobs:
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             await page.keyboard.press('f');
             await page.waitForTimeout(100);
+            console.log('axe windup debug:', JSON.stringify(await page.evaluate(() => window.__rustToolDebug)));
             await page.screenshot({ path: '/tmp/rust-axe-windup.png' });
             await page.waitForTimeout(220);
+            console.log('axe impact debug:', JSON.stringify(await page.evaluate(() => window.__rustToolDebug)));
             await page.screenshot({ path: '/tmp/rust-axe-impact.png' });
             await page.waitForTimeout(220);
+            console.log('axe return debug:', JSON.stringify(await page.evaluate(() => window.__rustToolDebug)));
             await page.screenshot({ path: '/tmp/rust-axe-return.png' });
             await page.locator('button[data-a="inventory"]').click();
             if (!(await page.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
