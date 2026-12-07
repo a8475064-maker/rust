@@ -564,9 +564,9 @@ function buildHeldTool(eye,forward,now){
  if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
   const power=isAxe?1.0:isPick?.88:.72;
   if(p<.22)chop=-.14*ease(p/.22);
-  else if(p<.50)chop=-.14+1.12*ease((p-.22)/.28);
-  else if(p<.66)chop=.98-.12*ease((p-.50)/.16);
-  else chop=.86*(1-ease((p-.66)/.34));
+  else if(p<.50)chop=-.14+.66*ease((p-.22)/.28);
+  else if(p<.66)chop=.52-.08*ease((p-.50)/.16);
+  else chop=.44*(1-ease((p-.66)/.34));
   if(window.__rustToolDebug)window.__rustToolDebug.chop=chop;
   chop*=power;
   roll=.10*Math.sin(p*Math.PI);
