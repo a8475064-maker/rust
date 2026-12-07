@@ -48,7 +48,7 @@ jobs:
           required_hooks = [
               "function startGameLoading", "function buildHeldTool",
               "function initBots", "function updateBot", "function buildBotModel",
-              "function isColdOcean", "function updateColdExposure", "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
+              "function isColdOcean", "function updateColdExposure", "function releaseBotTarget", "function botFindNode", "function load()", "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
               "function craftRecipe", 'setInventoryTab("craft")',
               'startSwing(.72,"consume")'
           ]
@@ -140,6 +140,11 @@ jobs:
               throw new Error('Cold salty ocean behavior failed: ' + JSON.stringify(ocean));
             }
             console.log('Ocean test passed:', JSON.stringify(ocean));
+            const botTarget = await page.evaluate(() => window.__rustBotTargetPreview());
+            if (!botTarget.targetReleased || botTarget.wood !== 0 || botTarget.nodeHp !== 0) {
+              throw new Error('NPC tried to farm a depleted resource: ' + JSON.stringify(botTarget));
+            }
+            console.log('NPC stale-target regression passed:', JSON.stringify(botTarget));
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             for (const [label, progress, path, minAngle, maxAngle] of [
               ['windup', 0.18, '/tmp/rust-axe-windup.png', -0.30, -0.05],
@@ -180,7 +185,31 @@ jobs:
               throw new Error('Crafting a pickaxe did not add it to inventory');
             }
             if (pageErrors.length) throw new Error('Browser JavaScript errors: ' + pageErrors.join(' | '));
-            console.log('Browser smoke test passed:', JSON.stringify(canvas), 'inventory, workbench E interaction and pickaxe craft OK.');
+            const legacyContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+            const legacyPage = await legacyContext.newPage();
+            const legacyErrors = [];
+            legacyPage.on('pageerror', error => legacyErrors.push(error.message));
+            await legacyPage.addInitScript(() => {
+              localStorage.setItem('rustIslandSoloSave', JSON.stringify({
+                player: { x: 0, z: 8, inv: { wood: 7 } },
+                nodes: [],
+                structures: []
+              }));
+            });
+            await legacyPage.goto('http://127.0.0.1:8765/index.html', { waitUntil: 'domcontentloaded' });
+            await legacyPage.locator('#loadingScreen').waitFor({ state: 'detached', timeout: 20000 });
+            const legacyHud = await legacyPage.locator('#playerTag').innerText();
+            if (!legacyHud.includes('7') || legacyHud.includes('undefined')) {
+              throw new Error('Legacy partial save was not migrated safely: ' + legacyHud);
+            }
+            await legacyPage.keyboard.press('i');
+            if (!(await legacyPage.locator('#inventoryPanel').evaluate(el => el.classList.contains('open')))) {
+              throw new Error('Inventory failed after loading a legacy partial save');
+            }
+            if (legacyErrors.length) throw new Error('Legacy save browser errors: ' + legacyErrors.join(' | '));
+            await legacyContext.close();
+            console.log('Legacy-save migration test passed.');
+            console.log('Browser smoke test passed:', JSON.stringify(canvas), 'ocean, NPC, legacy save, inventory, workbench and pickaxe craft OK.');
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
