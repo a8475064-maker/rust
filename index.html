@@ -591,44 +591,45 @@ function buildHeldTool(eye,forward,now){
  const local=[],sleeve=[.18,.24,.22],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
 
  // Forearm, wrist and palm form one continuous first-person arm.
- segment(local,[.64,-.70,.20],[.45,-.48,.52],.125,.112,sleeve,10);
- segment(local,[.45,-.48,.52],[.33,-.27,.76],.105,.085,skin,10);
- ellipsoid(local,.285,-.225,.815,.112,.088,.12,glove,10,7);
+ segment(local,[.64,-.52,.20],[.45,-.27,.52],.125,.112,sleeve,10);
+ segment(local,[.45,-.27,.52],[.33,.045,.76],.105,.085,skin,10);
+ ellipsoid(local,.285,.12,.815,.112,.088,.12,glove,10,7);
 
  if(isAxe||isPick||isSpear||isWood){
   // Short, properly gripped haft; its lower end passes through the palm.
-  const grip=[.285,-.18,.825],headBase=[.035,.365,1.045];
+  const grip=[.285,.13,.825],headBase=[.035,.55,1.045];
   segment(local,grip,headBase,.030,.034,isWood?[.39,.25,.14]:wood,10);
   // Fingers curl around the near side of the haft.
-  segment(local,[.325,-.145,.855],[.225,-.105,.905],.039,.031,skin,8);
-  segment(local,[.315,-.195,.858],[.215,-.165,.908],.036,.029,skin,8);
-  segment(local,[.300,-.238,.850],[.205,-.222,.895],.033,.027,skin,8);
+  segment(local,[.325,.165,.855],[.225,.205,.905],.039,.031,skin,8);
+  segment(local,[.315,.115,.858],[.215,.145,.908],.036,.029,skin,8);
+  segment(local,[.300,.075,.850],[.205,.09,.895],.033,.027,skin,8);
  }
  if(isAxe){
   const zf=1.045,zb=1.095;
   const outline=[
-   [.035,.245,zf],[-.060,.205,zf],[-.155,.215,zf],
-   [-.225,.275,zf],[-.245,.355,zf],[-.205,.425,zf],
-   [-.125,.455,zf],[-.045,.425,zf],[.045,.365,zf]
+   [.04,.49,zf],[-.08,.445,zf],[-.22,.45,zf],
+   [-.32,.485,zf],[-.395,.535,zf],[-.36,.585,zf],
+   [-.25,.615,zf],[-.105,.60,zf],[.045,.565,zf]
   ];
-  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.105,.335,zf];
+  const back=outline.map(v=>[v[0],v[1],zb]),center=[-.18,.535,zf];
   const metal=id==="steel_axe"?[.84,.89,.92]:id==="metal_axe"?[.67,.73,.77]:[.53,.59,.62];
   // Flat forged blade with a bevelled cutting edge and a visible steel cheek.
   for(let i=0;i<outline.length;i++){
-   tri(local,center,outline[i],outline[(i+1)%outline.length],metal.map(v=>v*(.96+.06*Math.sin(i*1.6))));
+   tri(local,center,outline[i],outline[(i+1)%outline.length],metal);
   }
   for(let i=0;i<outline.length;i++){
    const j=(i+1)%outline.length;
    quad(local,outline[i],outline[j],back[j],back[i],metal.map(v=>v*.66));
   }
-  segment(local,[-.225,.275,1.043],[-.245,.355,1.043],.010,.008,[.96,.98,.99],6);
-  segment(local,[.015,.285,1.065],[.055,.405,1.065],.035,.032,[.25,.28,.30],8);
+  segment(local,[-.36,.485,1.043],[-.395,.535,1.043],.012,.009,[.98,.99,1],6);
+  segment(local,[-.395,.535,1.043],[-.36,.585,1.043],.012,.009,[.98,.99,1],6);
+  segment(local,[.015,.475,1.065],[.055,.595,1.065],.035,.032,[.25,.28,.30],8);
  }else if(isPick){
   const metal=id==="steel_pickaxe"?[.84,.89,.92]:id==="metal_pickaxe"?[.66,.73,.77]:[.52,.58,.61];
-  segment(local,[-.205,.405,1.055],[.245,.405,1.055],.026,.026,metal,9);
-  segment(local,[-.205,.405,1.055],[-.285,.335,1.055],.060,.006,metal,9);
-  segment(local,[.245,.405,1.055],[.315,.335,1.055],.060,.006,metal,9);
-  segment(local,[-.015,.365,1.06],[.085,.445,1.06],.043,.038,[.29,.32,.34],8);
+  segment(local,[-.205,.595,1.055],[.245,.595,1.055],.026,.026,metal,9);
+  segment(local,[-.205,.595,1.055],[-.285,.525,1.055],.060,.006,metal,9);
+  segment(local,[.245,.595,1.055],[.315,.525,1.055],.060,.006,metal,9);
+  segment(local,[-.015,.555,1.06],[.085,.635,1.06],.043,.038,[.29,.32,.34],8);
  }else if(isSpear){
   segment(local,[.10,.30,1.035],[.07,.91,1.16],.052,.009,[.56,.60,.59],8);
   segment(local,[.07,.86,1.16],[.025,1.10,1.18],.029,.001,[.84,.88,.90],8);
