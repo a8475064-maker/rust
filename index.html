@@ -630,7 +630,7 @@ function buildHeldTool(eye,forward,now){
    // Large shoulder-driven chop arc, then a small wrist roll at impact.
    let x=q[0],y=q[1]*cr-q[2]*sr,z=q[1]*sr+q[2]*cr;
    const yy=y*cp-z*sp,zz=y*sp+z*cp;
-   x=x*ct+zz*st;const z2=-x*st+zz*ct;
+   const x0=x;x=x0*ct+zz*st;const z2=-x0*st+zz*ct;
    return[x,yy,z2];
   };
   const v2=pose(v),n2=pose(n);
