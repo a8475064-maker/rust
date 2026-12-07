@@ -1,0 +1,73 @@
+name: Package RUST Island Survival for Telegram
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build standalone game and Telegram archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          import zipfile
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          atlas = Path("assets/ore-atlas.svg").read_text(encoding="utf-8")
+          remote = 'oreImage.src="https://raw.githubusercontent.com/a8475064-maker/rust/main/assets/ore-atlas.svg";'
+          if remote not in source:
+              raise SystemExit("Expected ore atlas loader was not found; refusing to build an incomplete package.")
+          embedded = base64.b64encode(atlas.encode("utf-8")).decode("ascii")
+          standalone = source.replace(
+              remote,
+              'oreImage.src="data:image/svg+xml;base64,' + embedded + '";'
+          )
+          out = Path("dist")
+          out.mkdir(exist_ok=True)
+          game = out / "RUST-Island-Survival.html"
+          game.write_text(standalone, encoding="utf-8")
+
+          readme = """RUST: ISLAND SURVIVAL — Telegram package
+
+          START
+          1. Download and extract RUST-Island-Survival-Telegram.zip, or save the standalone HTML file.
+          2. Open RUST-Island-Survival.html in an up-to-date Chrome or Edge browser.
+          3. Allow hardware acceleration / WebGL if the browser asks.
+
+          CONTROLS
+          WASD — move; hold left mouse button and move mouse — turn camera.
+          E — gather / interact; F or Space — attack.
+          I or Tab — inventory; 1–6 — select quick slot.
+          C — craft stone axe; R — eat.
+          Xbox controller: left stick — move, right stick — camera, A — interact,
+          B — inventory, X — attack, Y — eat, LB/RB — change quick slot.
+
+          NOTES
+          This is an offline single-player browser build. The ore texture atlas is embedded
+          directly in the HTML, so the game does not need a separate assets folder or a
+          network connection for its textures. Saved progress stays in that browser's
+          local storage and does not travel with the HTML file.
+          """
+          (out / "README-Telegram.txt").write_text(readme, encoding="utf-8")
+
+          with zipfile.ZipFile(out / "RUST-Island-Survival-Telegram.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              z.write(game, arcname="RUST-Island-Survival.html")
+              z.write(out / "README-Telegram.txt", arcname="README-Telegram.txt")
+          print(f"Standalone HTML: {game.stat().st_size} bytes")
+          print(f"Telegram ZIP: {(out / 'RUST-Island-Survival-Telegram.zip').stat().st_size} bytes")
+          PY
+      - name: Upload Telegram package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-island-survival-telegram
+          path: |
+            dist/RUST-Island-Survival.html
+            dist/RUST-Island-Survival-Telegram.zip
+            dist/README-Telegram.txt
+          if-no-files-found: error
+          retention-days: 30
