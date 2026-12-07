@@ -224,6 +224,7 @@ function releaseBotTarget(m){
  const n=nodes.find(v=>v.id===m.targetId);
  if(n&&n.reservedBy===m.id)delete n.reservedBy;
  m.targetId=null;
+ m.targetResource=null;
 }
 function botIslandIndex(x,z){
  let best=0,bestDistance=1e9;
@@ -244,7 +245,7 @@ function botFindNode(m,resource){
   const score=d-(n.reservedBy===m.id?3:0);
   if(score<bestScore){best=n;bestScore=score;}
  }
- if(best){best.reservedBy=m.id;m.targetId=best.id;}
+ if(best){best.reservedBy=m.id;m.targetId=best.id;m.targetResource=resource;}
  return best;
 }
 function moveBotToward(m,tx,tz,dt,speed,stopDistance){
@@ -299,12 +300,11 @@ function updateBot(m,dt){
  }
  if(m.upgradeTimer>0){m.currentState="upgrade";m.state="улучшает лагерь";return;}
  let target=m.targetId===null?null:nodes.find(n=>n.id===m.targetId);
- if(!target||target.hp<=0||target.reservedBy!==m.id){
-  releaseBotTarget(m);
-  if(m.brainTimer<=0||!target){
-   target=botFindNode(m,need);
-   m.brainTimer=.65;
-  }
+ if(m.targetId!==null&&m.targetResource!==need){releaseBotTarget(m);target=null;}
+ if(target&&(target.hp<=0||target.reservedBy!==m.id)){releaseBotTarget(m);target=null;}
+ if(!target&&m.brainTimer<=0){
+  target=botFindNode(m,need);
+  m.brainTimer=.65;
  }
  if(!target){
   if(m.brainTimer<=0){m.guardAngle=rnd()*Math.PI*2;m.brainTimer=1.2;}
@@ -521,7 +521,59 @@ function updateColdExposure(dt){
  }
 }
 function save(){try{localStorage.setItem("rustIslandSoloSave",JSON.stringify({player,nodes:nodes.map(n=>({id:n.id,hp:n.hp})),structures,bots:mobs.filter(m=>m.type==="bot").map(m=>({...m,targetId:null}))}));statusEl.textContent="Сохранено · "+new Date().toLocaleTimeString();msg("Мир сохранён на этом устройстве.");}catch(e){msg("Не удалось сохранить прогресс в браузере.");}}
-function load(){try{const raw=localStorage.getItem("rustIslandSoloSave");if(!raw)return;const d=JSON.parse(raw);if(d.player)Object.assign(player,d.player);if(d.nodes){const map=new Map(d.nodes.map(n=>[n.id,n.hp]));for(const n of nodes)if(map.has(n.id))n.hp=map.get(n.id);}if(Array.isArray(d.structures))structures.splice(0,structures.length,...d.structures);if(Array.isArray(d.bots)&&d.bots.length){for(let i=mobs.length-1;i>=0;i--)if(mobs[i].type==="bot")mobs.splice(i,1);mobs.push(...d.bots.map(b=>({...b,targetId:null})));}msg("Сохранённый остров загружен.");}catch(e){console.warn("Save:",e);}}
+function load(){
+ try{
+  const raw=localStorage.getItem("rustIslandSoloSave");
+  if(!raw)return;
+  const d=JSON.parse(raw);
+  if(!d||typeof d!=="object")return;
+  if(d.player&&typeof d.player==="object"&&!Array.isArray(d.player)){
+   const saved=d.player;
+   const invDefaults={wood:0,stone:0,berries:0,meat:0,hide:0,copper:0,iron:0,sulfur:0,silver:0,coal:0};
+   const toolDefaults={pickaxe:false,metalAxe:false,metalPickaxe:false,spear:false,steelAxe:false,steelPickaxe:false};
+   Object.assign(player,saved);
+   player.inv={...invDefaults,...(saved.inv&&typeof saved.inv==="object"&&!Array.isArray(saved.inv)?saved.inv:{})};
+   player.tools={...toolDefaults,...(saved.tools&&typeof saved.tools==="object"&&!Array.isArray(saved.tools)?saved.tools:{})};
+   for(const key of Object.keys(invDefaults)){
+    const value=Number(player.inv[key]);
+    player.inv[key]=Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+   }
+   player.cold=Number.isFinite(Number(player.cold))?Math.max(0,Math.min(100,Number(player.cold))):0;
+   for(const key of ["hp","hunger","thirst"]){
+    const value=Number(player[key]);
+    player[key]=Number.isFinite(value)?Math.max(0,Math.min(100,value)):100;
+   }
+   if(!Number.isFinite(player.x))player.x=0;
+   if(!Number.isFinite(player.z))player.z=8;
+   if(!Number.isFinite(player.yaw))player.yaw=0;
+   if(!Number.isFinite(player.pitch))player.pitch=0;
+  }
+  if(Array.isArray(d.nodes)){
+   const map=new Map(d.nodes.filter(n=>n&&Number.isFinite(n.id)&&Number.isFinite(n.hp)).map(n=>[n.id,n.hp]));
+   for(const n of nodes)if(map.has(n.id))n.hp=Math.max(0,map.get(n.id));
+  }
+  if(Array.isArray(d.structures)){
+   const safeStructures=d.structures.filter(st=>st&&typeof st.type==="string"&&Number.isFinite(st.x)&&Number.isFinite(st.z));
+   structures.splice(0,structures.length,...safeStructures);
+  }
+  if(Array.isArray(d.bots)&&d.bots.length){
+   const safeBots=d.bots.filter(b=>b&&b.type==="bot"&&Number.isFinite(b.x)&&Number.isFinite(b.z));
+   if(safeBots.length){
+    for(let i=mobs.length-1;i>=0;i--)if(mobs[i].type==="bot")mobs.splice(i,1);
+    mobs.push(...safeBots.map(b=>({...b,
+     baseX:Number.isFinite(b.baseX)?b.baseX:b.x,
+     baseZ:Number.isFinite(b.baseZ)?b.baseZ:b.z,
+     island:Number.isInteger(b.island)?b.island:botIslandIndex(b.x,b.z),
+     inv:{wood:0,stone:0,iron:0,copper:0,silver:0,sulfur:0,coal:0,...(b.inv&&typeof b.inv==="object"&&!Array.isArray(b.inv)?b.inv:{})},
+     yaw:Number.isFinite(b.yaw)?b.yaw:0,
+     hp:Number.isFinite(b.hp)?Math.max(0,Math.min(100,b.hp)):100,
+     targetId:null,targetResource:null,alive:b.alive!==false
+    })));
+   }
+  }
+  msg("Сохранённый остров загружен.");
+ }catch(e){console.warn("Save:",e);msg("Сохранение повреждено — загружен новый остров.");}
+}
 load();player.axe=true;
 const keys=new Set(),pressed=new Set();window.addEventListener("keydown",e=>{if(e.code==="Tab"){e.preventDefault();toggleInventory();return;}if(e.code==="KeyI"){toggleInventory();return;}if(/^Digit[1-6]$/.test(e.code)){activeHotbar=Number(e.code.slice(5))-1;renderHotbar();return;}if(e.code==="Escape"&&inventoryOpen){toggleInventory(false);return;}if(inventoryOpen)return;if(["KeyW","KeyA","KeyS","KeyD","Space"].includes(e.code))e.preventDefault();if(!keys.has(e.code))pressed.add(e.code);keys.add(e.code);});
 window.addEventListener("keyup",e=>{keys.delete(e.code);});
@@ -890,6 +942,21 @@ window.__rustOceanPreview=function(){
  const water=isColdOcean();updateColdExposure(2);
  const result={ocean:water,cold:player.cold,drinkRejected:(()=>{interact();return feed.textContent.includes("пить")||feed.textContent.includes("пресную");})()};
  player.x=ox;player.z=oz;player.cold=oldCold;player.hp=oldHp;coldDamageClock=oldDamageClock;updateHud(1,canvas.width,canvas.height);
+ return result;
+};
+window.__rustBotTargetPreview=function(){
+ const bot=mobs.find(m=>m.type==="bot");
+ if(!bot)return{ok:false,reason:"no bot"};
+ const original=JSON.parse(JSON.stringify(bot));
+ const id=-987654;
+ const node={id,type:"tree",x:bot.x,z:bot.z,hp:0,reservedBy:bot.id};
+ nodes.push(node);
+ Object.assign(bot,{tier:0,inv:{wood:0,stone:1,iron:0,copper:0,silver:0,sulfur:0,coal:0},targetId:id,targetResource:"wood",brainTimer:8,actionTimer:0,upgradeTimer:0,x:node.x,z:node.z});
+ updateBot(bot,.01);
+ const result={targetReleased:bot.targetId===null,wood:bot.inv.wood,nodeHp:node.hp};
+ nodes.splice(nodes.indexOf(node),1);
+ Object.assign(bot,original);
+ buildMobs();
  return result;
 };
 window.__rustSetToolPreview=function(progress){
