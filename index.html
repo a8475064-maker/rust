@@ -429,7 +429,7 @@ function updateMobs(dt){
   m.currentState=state;
   if((m.type==="wolf"||m.type==="boar")&&d<1.65&&m.attack<=0){
    player.hp=Math.max(0,player.hp-(m.type==="wolf"?9:7));
-   m.attack=1.25;startSwing(.22);
+   m.attack=1.25;
    msg(m.type==="wolf"?"Волк кусает тебя!":"Кабан атакует!");
   }
  }
