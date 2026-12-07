@@ -137,9 +137,8 @@ jobs:
               ['impact', 0.50, '/tmp/rust-axe-impact.png'],
               ['return', 0.86, '/tmp/rust-axe-return.png']
             ]) {
-              await page.evaluate(value => { window.__rustToolForceProgress = value; }, progress);
-              await page.waitForTimeout(90);
-              console.log('axe ' + label + ' debug:', JSON.stringify(await page.evaluate(() => window.__rustToolDebug)));
+              const debug = await page.evaluate(value => window.__rustSetToolPreview(value), progress);
+              console.log('axe ' + label + ' debug:', JSON.stringify(debug));
               await page.screenshot({ path });
             }
             await page.evaluate(() => { delete window.__rustToolForceProgress; });
