@@ -555,9 +555,10 @@ function buildHeldTool(eye,forward,now){
  if(!isAxe&&!isPick&&!isSpear&&!isBerry&&!isMeat&&!isWood)return 0;
  const right=norm([Math.cos(player.yaw),0,Math.sin(player.yaw)]),up=norm(cross(right,forward));
  const duration=toolActionDuration||.62;
- const p=swingEndsAt>now?Math.max(0,Math.min(1,(now-swingStartedAt)/(swingEndsAt-swingStartedAt))):1;
- if(toolAction!=="idle"&&swingEndsAt&&now>=swingEndsAt){toolAction="idle";swingTimer=0;}
- window.__rustToolDebug={item:id,count,action:toolAction,progress:p,swingDuration:duration,elapsed:swingStartedAt?now-swingStartedAt:0,chop:toolAction==="idle"?0:undefined};
+ const forcedProgress=typeof window.__rustToolForceProgress==="number"?Math.max(0,Math.min(1,window.__rustToolForceProgress)):null;
+ const p=forcedProgress!==null?forcedProgress:(swingEndsAt>now?Math.max(0,Math.min(1,(now-swingStartedAt)/(swingEndsAt-swingStartedAt))):1);
+ if(forcedProgress===null&&toolAction!=="idle"&&swingEndsAt&&now>=swingEndsAt){toolAction="idle";swingTimer=0;}
+ window.__rustToolDebug={item:id,count,action:toolAction,progress:p,swingDuration:duration,elapsed:swingStartedAt?now-swingStartedAt:0,chop:toolAction==="idle"?0:undefined,forced:forcedProgress!==null};
  const ease=t=>t*t*(3-2*t);
  let chop=0,roll=0,twist=0,lift=0,thrust=0;
  if(toolAction==="gather"||toolAction==="attack"||toolAction==="hit"){
