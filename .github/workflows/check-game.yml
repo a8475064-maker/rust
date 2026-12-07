@@ -47,6 +47,7 @@ jobs:
 
           required_hooks = [
               "function startGameLoading", "function buildHeldTool",
+              "function initBots", "function updateBot", "function buildBotModel",
               "function nearestWorkbench", "function interact()", "function transformedMob", "function angleDelta",
               "function craftRecipe", 'setInventoryTab("craft")',
               'startSwing(.72,"consume")'
@@ -130,6 +131,10 @@ jobs:
             if (!canvas.webgl || canvas.width < 100 || canvas.height < 100) {
               throw new Error('WebGL canvas did not initialize: ' + JSON.stringify(canvas));
             }
+            await page.waitForFunction(() => {
+              const text = document.getElementById('eventTag')?.innerText || '';
+              return text.includes('Поселенцы:') && text.includes('Лис');
+            }, null, { timeout: 5000 });
             await page.screenshot({ path: '/tmp/rust-axe-idle.png' });
             for (const [label, progress, path, minAngle, maxAngle] of [
               ['windup', 0.18, '/tmp/rust-axe-windup.png', -0.30, -0.05],
