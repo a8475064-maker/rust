@@ -409,7 +409,9 @@ function buildBotModel(out,m){
  const bob=Math.sin(phase*2)*.018*blend+breath;
  const shirt=m.shirt||[.3,.3,.3],pants=[.16,.19,.20],skin=[.63,.43,.30];
  const helmet=m.tier>=2?[.48,.53,.57]:m.tier===1?[.35,.30,.22]:[.22,.25,.24];
- const working=m.currentState==="gather"&&String(m.state||"").indexOf("добывает")===0;\n const workPulse=working?Math.pow(Math.max(0,Math.sin((m.animTime||0)*8.5)),1.7):0;\n const armSwing=Math.sin(phase)*.27*blend;
+ const working=m.currentState==="gather"&&String(m.state||"").indexOf("добывает")===0;
+ const workPulse=working?Math.pow(Math.max(0,Math.sin((m.animTime||0)*8.5)),1.7):0;
+ const armSwing=Math.sin(phase)*.27*blend;
  mobBox(out,m,0,1.02+bob,0,.55,.57,.34,shirt);
  mobBox(out,m,0,.67+bob,.015,.43,.36,.31,pants);
  mobBall(out,m,0,1.47+bob,-.025,.22,.25,.22,skin,10);
