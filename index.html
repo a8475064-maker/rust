@@ -409,7 +409,7 @@ function buildBotModel(out,m){
  const bob=Math.sin(phase*2)*.018*blend+breath;
  const shirt=m.shirt||[.3,.3,.3],pants=[.16,.19,.20],skin=[.63,.43,.30];
  const helmet=m.tier>=2?[.48,.53,.57]:m.tier===1?[.35,.30,.22]:[.22,.25,.24];
- const armSwing=Math.sin(phase)*.19*blend;
+ const working=m.currentState==="gather"&&String(m.state||"").indexOf("добывает")===0;\n const workPulse=working?Math.pow(Math.max(0,Math.sin((m.animTime||0)*8.5)),1.7):0;\n const armSwing=Math.sin(phase)*.27*blend;
  mobBox(out,m,0,1.02+bob,0,.55,.57,.34,shirt);
  mobBox(out,m,0,.67+bob,.015,.43,.36,.31,pants);
  mobBall(out,m,0,1.47+bob,-.025,.22,.25,.22,skin,10);
@@ -418,15 +418,20 @@ function buildBotModel(out,m){
  for(const side of[-1,1]){
   const legPhase=phase+(side>0?Math.PI:0),step=gaitStep(legPhase,.19*blend,.105*blend);
   const stride=step.travel*.19*blend,lift=step.lift;
-  const arm=armSwing*(side>0?1:-1);
+  const arm=side>0&&working?-.52*workPulse:armSwing*(side>0?1:-1);
   const shoulder=[side*.29,1.23+bob,0];
-  const elbow=[side*.34,1.10+bob+Math.abs(arm)*.035,arm*.20];
-  const hand=[side*.35,.91+bob+arm*.10,arm*.58-.045];
+  const elbow=[side*.34,1.10+bob+Math.abs(arm)*.13,arm*.20];
+  const hand=[side*.35,.91+bob+arm*.10,arm*.58-.045-(side>0&&working?workPulse*.13:0)];
   mobBall(out,m,side*.105,1.49+bob,-.216,.025,.025,.018,[.035,.035,.03],7);
   mobLine(out,m,shoulder,elbow,.105,.087,shirt,8);
   mobBall(out,m,elbow[0],elbow[1],elbow[2],.085,.085,.085,shirt,7);
   mobLine(out,m,elbow,hand,.079,.062,shirt,8);
   mobBall(out,m,hand[0],hand[1],hand[2],.075,.075,.075,skin,7);
+  if(side>0&&working){
+   const toolTip=[hand[0]-.055,hand[1]+.22,hand[2]-.22];
+   mobLine(out,m,hand,toolTip,.027,.020,[.34,.23,.13],7);
+   mobBall(out,m,toolTip[0]-.055,toolTip[1]+.015,toolTip[2]-.015,.105,.055,.075,[.40,.43,.43],7);
+  }
   const knee=[side*.15+Math.sign(side)*.012*blend,.32+bob+lift*.34,stride*.38];
   const ankle=[side*.15,.105+bob+lift,stride-.035];
   mobLine(out,m,[side*.13,.60+bob,.015],knee,.115,.084,pants,8);
@@ -562,13 +567,13 @@ function mobHeadLine(out,m,a,b,r1,r2,color,pose,detail){
  const tmp=[];segment(tmp,a,b,r1,r2,color,detail||7);mobHeadShape(out,m,tmp,pose);
 }
 function gaitStep(phase,stride,maxLift){
- const cycle=((phase/(Math.PI*2))%1+1)%1,stance=.64;
+ const cycle=((phase/(Math.PI*2))%1+1)%1,stance=.61;
  if(cycle<stance){
   const u=cycle/stance;
-  return{travel:-1+2*u,lift:0,stance:true};
+  return{travel:1-2*u,lift:-Math.sin(u*Math.PI)*maxLift*.025,stance:true};
  }
- const u=(cycle-stance)/(1-stance);
- return{travel:1-2*u,lift:Math.sin(u*Math.PI)*maxLift,stance:false};
+ const u=(cycle-stance)/(1-stance),smooth=u*u*(3-2*u);
+ return{travel:-1+2*smooth,lift:Math.sin(u*Math.PI)*maxLift,stance:false};
 }
 function mobLeg(out,m,x,z,phase,upper,lower,fur,hoof){
  const gait=Math.max(0,Math.min(1,m.movingBlend||0));
@@ -867,7 +872,7 @@ function interact(){
  if(station){activeWorkbench=station.object;toggleInventory(true);setInventoryTab("craft");msg("Открыт "+benchLabel(station.tier));return;}
  const n=nearestNode();
  if(!n){msg("Подойди ближе к объекту и наведи на него прицел.");return;}
- startSwing(.62,"gather");
+ startSwing(.60,"gather");
  const held=quickbar[activeHotbar],boosted=harvestBoostTimer>0;
  const axeTier=held==="steel_axe"&&player.tools.steelAxe?3:held==="metal_axe"&&player.tools.metalAxe?2:held==="stone_axe"&&player.axe?1:0;
  const pickTier=held==="steel_pickaxe"&&player.tools.steelPickaxe?3:held==="metal_pickaxe"&&player.tools.metalPickaxe?2:held==="pickaxe"&&player.tools.pickaxe?1:0;
@@ -901,7 +906,7 @@ const cost=costs[type];if(!cost)return;for(const k in cost)if((player.inv[k]||0)
 const x=Math.round((player.x+Math.sin(player.yaw)*4.2)/BUILD_GRID)*BUILD_GRID,z=Math.round((player.z-Math.cos(player.yaw)*4.2)/BUILD_GRID)*BUILD_GRID;if(terrainY(x,z)<WATER_Y+.35){msg("Строить можно только на суше.");return;}
 for(const k in cost)player.inv[k]-=cost[k];structures.push({type,x,z,yaw:Math.round(player.yaw/(Math.PI/2))*(Math.PI/2),charge:0,powered:false});buildWorld();msg("Построено: "+({foundation:"фундамент",wall:"стена",door:"дверь",fire:"костёр",bench1:"верстак I",bench2:"верстак II",bench3:"верстак III",generator:"генератор",solar:"солнечная панель",battery:"аккумулятор",lamp:"электрическая лампа",pole:"опора для кабеля"}[type]||type));save();if(document.getElementById("inventoryPanel").classList.contains("open"))renderInventory();}
 function eat(){if(player.inv.meat>0){player.inv.meat--;player.hunger=Math.min(100,player.hunger+30);player.thirst=Math.max(0,player.thirst-1);msg("Съедено мясо. Голод уменьшился.");}
-else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.72,"consume");save();}
+else if(player.inv.berries>0){player.inv.berries--;player.hunger=Math.min(100,player.hunger+18);player.thirst=Math.min(100,player.thirst+2);msg("Съедены ягоды.");}else{msg("Нет еды. Найди кусты или добудь мясо.");return;}startSwing(.80,"consume");save();}
 function beginRagdoll(m,dirX,dirZ){
  m.alive=false;m.ragdoll=true;m.ragdollTime=8.5;m.ragdollHeight=.12;m.ragdollVY=2.25;
  m.ragdollVX=dirX*1.45+(m.vx||0)*.30;m.ragdollVZ=dirZ*1.45+(m.vz||0)*.30;
@@ -913,7 +918,7 @@ function beginRagdoll(m,dirX,dirZ){
  if(m.type==="bot")releaseBotTarget(m);
 }
 function attack(){
- if(attackCooldown>0)return;attackCooldown=.48;startSwing(.62,"attack");
+ if(attackCooldown>0)return;attackCooldown=.48;startSwing(.54,"attack");
  const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let target=null,best=3.5;
  for(const m of mobs){
   if(!m.alive)continue;
@@ -1207,7 +1212,7 @@ const padForward=-gamepadState.ly,padStrafe=gamepadState.lx;if(Math.abs(mobileMo
  player.z+=(-Math.cos(player.yaw)*forward+Math.sin(player.yaw)*strafe)*pace*run*dt;
 }
 if(Math.abs(padForward)+Math.abs(padStrafe)>.015){const run=gamepadState.sprint?1.48:1;player.x+=(Math.sin(player.yaw)*padForward+Math.cos(player.yaw)*padStrafe)*pace*run*dt;player.z+=(-Math.cos(player.yaw)*padForward+Math.sin(player.yaw)*padStrafe)*pace*run*dt;}
-walkBlend+=(((keys.has("KeyW")||keys.has("KeyA")||keys.has("KeyS")||keys.has("KeyD")||Math.abs(mobileMove.x)+Math.abs(mobileMove.y)>.12||Math.abs(gamepadState.lx)+Math.abs(gamepadState.ly)>.12)?1:0)-walkBlend)*Math.min(1,dt*7);walkPhase+=dt*(walkBlend>.08?10:1.6);
+const inputX=(keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0)+mobileMove.x+gamepadState.lx;const inputZ=(keys.has("KeyW")?1:0)-(keys.has("KeyS")?1:0)-mobileMove.y-gamepadState.ly;const movingInput=Math.min(1,Math.hypot(inputX,inputZ));const sprinting=keys.has("ShiftLeft")||keys.has("ShiftRight")||mobileSprint||gamepadState.sprint;walkBlend+=(movingInput-walkBlend)*Math.min(1,dt*(movingInput>walkBlend?10:8));walkPhase+=dt*(1.8+movingInput*(sprinting?13.6:9.4));
 clampPlayer();
 updateColdExposure(dt);
 if(press("KeyE"))interact();if(press("KeyC"))craftAxe();if(press("KeyG"))build("foundation");if(press("KeyH"))build("wall");if(press("KeyJ"))build("fire");if(press("KeyB"))build("door");if(press("KeyV"))build("generator");if(press("KeyN"))build("solar");if(press("KeyM"))build("battery");if(press("KeyL"))build("lamp");if(press("KeyP"))build("pole");if(press("KeyR"))eat();if(press("KeyF")||press("Space"))attack();
@@ -1234,33 +1239,49 @@ function buildHeldTool(eye,forward,now){
   toolAction="idle";swingTimer=0;
  }
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
- let swing=0,pitch=0,wrist=0,lift=0,reach=0,side=0;
+ const easeOut=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);};
+ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ let swing=0,pitch=0,wrist=0,lift=0,reach=0,side=0,elbowBend=0,wristFlex=0;
  const active=toolAction==="gather"||toolAction==="attack"||toolAction==="hit";
  if(active){
-  if(p<.22){
-   const u=ease(p/.22);
-   swing=-.18*u;pitch=-.10*u;lift=.035*u;side=.025*u;
-  }else if(p<.54){
-   const u=ease((p-.22)/.32);
-   swing=-.18+.73*u;pitch=-.10+.26*u;wrist=.16*u;lift=.035+.17*u;reach=.12*u;side=.025-.055*u;
-  }else if(p<.70){
-   const u=ease((p-.54)/.16);
-   swing=.55-.12*u;pitch=.16-.04*u;lift=.205-.035*u;reach=.12;
+  if(p<.27){
+   const u=ease(p/.27);
+   swing=-.30*u;pitch=-.19*u;elbowBend=.20*u;wristFlex=-.08*u;
+   lift=.045*u;reach=-.035*u;side=.025*u;
+  }else if(p<.60){
+   const u=easeOut((p-.27)/.33);
+   swing=-.30+1.06*u;pitch=-.19+.43*u;elbowBend=.20-.36*u;
+   wristFlex=-.08+.27*u;lift=.045+.17*u;reach=-.035+.205*u;
+   side=.025-.075*u;
+  }else if(p<.74){
+   const u=ease((p-.60)/.14);
+   swing=.76-.18*u;pitch=.24-.18*u;elbowBend=-.16+.10*u;
+   wristFlex=.19-.23*u;lift=.215-.065*u;reach=.17-.055*u;
   }else{
-   const u=ease((p-.70)/.30);
-   swing=.43*(1-u);pitch=.12*(1-u);wrist=.10*(1-u);lift=.17*(1-u);reach=.12*(1-u);side=-.03*(1-u);
+   const u=ease((p-.74)/.26);
+   swing=.58*(1-u);pitch=.06*(1-u);elbowBend=-.06*(1-u);
+   wristFlex=-.04*(1-u);lift=.15*(1-u);reach=.115*(1-u);side=-.04*(1-u);
   }
-  if(isPick)swing*=.88;
-  if(isSpear){swing*=.45;reach+=.12;}
+  if(isAxe){swing*=1.08;side-=.018;}
+  if(isPick){swing*=.66;pitch*=1.34;elbowBend*=1.18;lift*=1.06;}
+  if(isSpear){
+   swing*=.16;pitch*=.34;elbowBend*=.42;wristFlex*=.35;
+   const thrust=Math.sin(clamp((p-.22)/.48,0,1)*Math.PI);
+   reach+=.23*thrust;
+  }
+  if(!isAxe&&!isPick&&!isSpear){swing*=.36;reach+=.075*Math.sin(clamp((p-.18)/.55,0,1)*Math.PI);}
+  if(toolAction==="attack"){swing*=1.08;reach+=.025;}
  }else if(toolAction==="consume"){
   const u=Math.sin(p*Math.PI);
-  lift=.24*u;pitch=-.32*u;reach=-.09*u;
+  lift=.255*u;pitch=-.34*u;reach=-.12*u;elbowBend=.16*u;wristFlex=-.20*u;
  }
- const idle=Math.sin(now*.0018)*.008;
- swing+=idle+Math.sin(walkPhase)*.010*walkBlend;
- side+=Math.sin(walkPhase)*.014*walkBlend;
- wrist+=Math.sin(walkPhase*2)*.035*walkBlend;
- const bob=Math.sin(walkPhase*2)*.020*walkBlend;
+ const idle=Math.sin(now*.00135)*.006;
+ swing+=idle+Math.sin(walkPhase)*.012*walkBlend;
+ side+=Math.sin(walkPhase)*.018*walkBlend;
+ wrist+=Math.sin(walkPhase*2)*.026*walkBlend;
+ elbowBend+=Math.sin(walkPhase)*.045*walkBlend;
+ wristFlex+=Math.sin(walkPhase*2)*.028*walkBlend;
+ const bob=Math.sin(walkPhase*2)*.024*walkBlend;
  const local=[],sleeve=[.18,.24,.22],skin=[.48,.32,.23],glove=[.22,.15,.105],wood=[.37,.23,.13];
 
  // Forearm, wrist and palm form one continuous first-person arm.
@@ -1330,14 +1351,34 @@ function buildHeldTool(eye,forward,now){
  for(let i=0;i<local.length;i+=10){
   const v=[(local[i]-pivot[0])*scale,(local[i+1]-pivot[1])*scale,(local[i+2]-pivot[2])*scale];
   const n=[local[i+6],local[i+7],local[i+8]];
-  const pose=q=>{
-   // Shoulder arc in the screen plane, then a short forward wrist turn.
-   const x0=q[0]*cs-q[1]*ss,y0=q[0]*ss+q[1]*cs;
-   const y1=y0*cp-q[2]*sp,z1=y0*sp+q[2]*cp;
+  const pose=(q,isNormal)=>{
+   let x=q[0],y=q[1],z=q[2];
+   const elbowWeight=clamp((local[i+1]+.31)/.25,0,1);
+   const elbowAngle=elbowBend*elbowWeight;
+   const elbowY=(-.27+.64)*scale,elbowZ=(.52-.21)*scale;
+   if(isNormal){
+    const c=Math.cos(elbowAngle),sn=Math.sin(elbowAngle),ny=y*c-z*sn;
+    z=y*sn+z*c;y=ny;
+   }else{
+    const dy=y-elbowY,dz=z-elbowZ,c=Math.cos(elbowAngle),sn=Math.sin(elbowAngle);
+    y=elbowY+dy*c-dz*sn;z=elbowZ+dy*sn+dz*c;
+   }
+   const wristWeight=clamp((local[i+1]-.10)/.34,0,1);
+   const wristAngle=wristFlex*wristWeight;
+   const wristY=(.12+.64)*scale,wristZ=(.815-.21)*scale;
+   if(isNormal){
+    const c=Math.cos(wristAngle),sn=Math.sin(wristAngle),ny=y*c-z*sn;
+    z=y*sn+z*c;y=ny;
+   }else{
+    const dy=y-wristY,dz=z-wristZ,c=Math.cos(wristAngle),sn=Math.sin(wristAngle);
+    y=wristY+dy*c-dz*sn;z=wristZ+dy*sn+dz*c;
+   }
+   const x0=x*cs-y*ss,y0=x*ss+y*cs;
+   const y1=y0*cp-z*sp,z1=y0*sp+z*cp;
    const x1=x0*cw+z1*sw,z2=-x0*sw+z1*cw;
    return[x1,y1,z2];
   };
-  const v2=pose(v),n2=pose(n);
+  const v2=pose(v,false),n2=pose(n,true);
   const x=pivot[0]+v2[0]+side,y=pivot[1]+v2[1]+bob+lift,z=pivot[2]+v2[2]+reach;
   out.push(
    eye[0]+right[0]*x+up[0]*y+forward[0]*z,
