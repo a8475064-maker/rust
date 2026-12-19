@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>GRAND CITY — Los Santos build 0.2</title>
+<title>VICE CITY — Miami build 0.3</title>
 <style>
 :root{--pink:#ff70ad;--cyan:#68e0ee;--glass:rgba(13,20,35,.78);--line:rgba(255,255,255,.17)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d88f79;color:#fff;font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;user-select:none}canvas#game{display:block;width:100%;height:100%;outline:0;touch-action:none}
@@ -26,36 +26,41 @@
 <body>
 <canvas id="game" tabindex="0"></canvas>
 <div id="hud">
-  <div id="leftHud" class="panel"><div id="brand">GRAND CITY · LOS SANTOS</div><div id="money">$0</div><div id="healthWrap"><div id="healthBar"></div></div><div id="healthText" style="font-size:11px;color:#c6d3e2;margin-top:4px">Здоровье 100%</div></div>
+  <div id="leftHud" class="panel"><div id="brand">VICE CITY · MIAMI</div><div id="money">$0</div><div id="healthWrap"><div id="healthBar"></div></div><div id="healthText" style="font-size:11px;color:#c6d3e2;margin-top:4px">Здоровье 100%</div></div>
   <div id="rightHud" class="panel"><div id="wantedLabel">УРОВЕНЬ РОЗЫСКА</div><div id="wanted">☆☆☆☆☆☆</div><div id="statusLine" style="font-size:10px;color:#c7d4e4">Чисто · город спокоен</div></div>
   <div id="missionHud" class="panel"><div id="missionTitle">ЗАДАНИЕ · 01</div><div id="missionText">Доберись до отмеченной точки.</div></div>
   <div id="vehicleHud" class="panel"><div id="speed">0 <small>КМ/Ч</small></div><div style="font-size:10px;color:#b9c9de;letter-spacing:1px">СКОРОСТЬ</div></div>
   <div id="mapFrame"><canvas id="map" width="256" height="256"></canvas></div>
-  <div id="hint">WASD — движение · Shift — бег · E — сесть/выйти · мышь — обзор · Esc — пауза</div>
+  <div id="hint">WASD — ходьба / руль · Shift — бег · E — машина · Space — ручник · мышь — обзор · Esc — пауза</div>
   <div id="toast"></div>
 </div>
-<div id="start"><div class="menu"><div class="kicker">OPEN WORLD · THIRD PERSON · BUILD 0.2</div><div class="logo">GRAND <span>CITY</span></div><p class="subtitle">Город не спит. Исследуй улицы, садись за руль, выполняй задания и не попадайся полиции.</p><div class="controls"><div class="control"><b>WASD</b> — движение / руль</div><div class="control"><b>Shift</b> — бег</div><div class="control"><b>E</b> — сесть в машину</div><div class="control"><b>Мышь</b> — камера</div><div class="control"><b>Space</b> — прыжок / тормоз ручника</div><div class="control"><b>Esc</b> — пауза</div></div><button id="startBtn" class="btn">НАЧАТЬ ИГРУ</button><div class="fine">Деньги: $0 · Сюжетная версия в разработке · Автосохранение прогресса</div></div></div>
-<div id="pause"><div class="menu"><div class="kicker">ИГРА ПРИОСТАНОВЛЕНА</div><h2>Пауза</h2><p class="small">Город ждёт твоего возвращения.</p><div class="menuButtons"><button id="resumeBtn" class="btn">ПРОДОЛЖИТЬ</button><button id="restartBtn" class="btn secondary">НАЧАТЬ ЗАНОВО</button></div></div></div>
-<div id="gameover"><div class="menu"><div class="kicker">LOS SANTOS MEDICAL</div><h2>Ты выбыл из игры</h2><p class="small">Медики восстановили здоровье. Деньги и открытый мир сохранены.</p><button id="respawnBtn" class="btn">ВОЗРОДИТЬСЯ</button></div></div>
+<div id="start"><div class="menu"><div class="kicker">MIAMI · OCEAN DRIVE · BUILD 0.3</div><div class="logo">VICE <span>CITY</span></div><p class="subtitle">Майами, неоновые набережные и пальмы. Исследуй Вайс-Сити, садись за руль, выполняй задания и уходи от полиции.</p><div class="controls"><div class="control"><b>WASD</b> — движение / руль</div><div class="control"><b>Shift</b> — бег</div><div class="control"><b>E</b> — сесть в машину</div><div class="control"><b>Мышь</b> — камера</div><div class="control"><b>Space</b> — прыжок / тормоз ручника</div><div class="control"><b>Esc</b> — пауза</div></div><button id="startBtn" class="btn">НАЧАТЬ ИГРУ</button><div class="fine">Майами · Стартовый баланс $0 · Сохранение прогресса</div></div></div>
+<div id="pause"><div class="menu"><div class="kicker">ИГРА ПРИОСТАНОВЛЕНА</div><h2>Пауза</h2><p class="small">Вайс-Сити ждёт твоего возвращения.</p><div class="menuButtons"><button id="resumeBtn" class="btn">ПРОДОЛЖИТЬ</button><button id="restartBtn" class="btn secondary">НАЧАТЬ ЗАНОВО</button></div></div></div>
+<div id="gameover"><div class="menu"><div class="kicker">VICE CITY EMERGENCY</div><h2>Ты выбыл из игры</h2><p class="small">Медики восстановили здоровье. Деньги и открытый мир сохранены.</p><button id="respawnBtn" class="btn">ВОЗРОДИТЬСЯ</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-// GRAND CITY build 0.2 — procedural browser 3D game.
+// VICE CITY Miami build 0.3 — procedural browser 3D game.
 const canvas=document.getElementById('game');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xf1ad91);
-scene.fog=new THREE.Fog(0xf1ad91,105,390);
+scene.background=new THREE.Color(0x82c8d6);
+scene.fog=new THREE.Fog(0x9bcfd2,120,420);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-scene.add(new THREE.HemisphereLight(0xffe6d6,0x35485d,1.65));
-const sun=new THREE.DirectionalLight(0xffd0a2,2.65);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-230;sun.shadow.camera.right=230;sun.shadow.camera.top=230;sun.shadow.camera.bottom=-230;sun.shadow.bias=-.00015;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x7dbad8,.5);fill.position.set(80,35,-90);scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xd9f4f4,0x4c5360,1.85));
+const sun=new THREE.DirectionalLight(0xffd9ad,2.8);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-230;sun.shadow.camera.right=230;sun.shadow.camera.top=230;sun.shadow.camera.bottom=-230;sun.shadow.bias=-.00015;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x72d9df,.72);fill.position.set(80,35,-90);scene.add(fill);
+const sunsetGlow=new THREE.PointLight(0xff8b79,85,260,2);sunsetGlow.position.set(115,34,120);scene.add(sunsetGlow);
 const mat=(color,rough=.82,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const mats={grass:mat(0x698e67),sand:mat(0xd7b995),asphalt:mat(0x343b47),sidewalk:mat(0xc8b7a4),line:mat(0xf4d16e),white:mat(0xece7df),glass:mat(0x478b9b,.28,.22),rubber:mat(0x151820),black:mat(0x20232b),trunk:mat(0x80522e),leaf:mat(0x287a58),light:mat(0xffe6a1,.3,0),red:mat(0xe74d68),blue:mat(0x44a9cf)};
+const mats={grass:mat(0x579b91),sand:mat(0xe9cba5),asphalt:mat(0x3b414a),sidewalk:mat(0xd9c4aa),line:mat(0xf8e7c2),white:mat(0xf2eee6),glass:mat(0x4a9da7,.22,.28),rubber:mat(0x151820),black:mat(0x20232b),trunk:mat(0x80522e),leaf:mat(0x238b62),light:mat(0xffe6a1,.3,0),red:mat(0xe74d68),blue:mat(0x44a9cf),neonPink:new THREE.MeshStandardMaterial({color:0xff6ba5,emissive:0xff2e86,emissiveIntensity:2.2,roughness:.35}),neonCyan:new THREE.MeshStandardMaterial({color:0x65e8e4,emissive:0x22bfc9,emissiveIntensity:1.9,roughness:.35})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(460,460),mats.grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// Wide Miami Beach sand strip and Art Deco waterfront promenade on the east coast.
+const beachStrip=new THREE.Mesh(new THREE.PlaneGeometry(68,430),mats.sand);beachStrip.rotation.x=-Math.PI/2;beachStrip.position.set(193,-.045,0);beachStrip.receiveShadow=true;scene.add(beachStrip);
+const promenade=new THREE.Mesh(new THREE.PlaneGeometry(10,420),mat(0xd8c6ad));promenade.rotation.x=-Math.PI/2;promenade.position.set(151,-.025,0);scene.add(promenade);
+for(let z=-190;z<=190;z+=26){const lamp=new THREE.Group();lamp.position.set(146,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,4.2,8),mat(0x3f5154,.5,.5));pole.position.y=2.1;lamp.add(pole);const head=new THREE.Mesh(new THREE.BoxGeometry(.8,.16,.28),mats.neonCyan);head.position.set(.25,4.05,0);lamp.add(head);scene.add(lamp);}
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(0x357f9a,.26,.18));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.75;scene.add(ocean);
 const beach=new THREE.Mesh(new THREE.RingGeometry(205,235,96),mats.sand);beach.rotation.x=-Math.PI/2;beach.position.y=-.08;scene.add(beach);
 const buildings=[],obstacles=[],traffic=[],pedestrians=[],police=[];
@@ -86,24 +91,30 @@ for(let v=-180;v<=180;v+=60){
 
 // Building windows use instancing to keep the city relatively light.
 const winGeo=new THREE.BoxGeometry(1.35,1.45,.09);
-const winMats=[mat(0x6bb2c0,.34,.15),mat(0xffd99a,.42,.08),mat(0x4d7189,.28,.2)];
+const winMats=[mat(0x70c6cb,.26,.18),mat(0xffdfa8,.38,.08),mat(0x4c8795,.22,.22)];
 const winMeshes=winMats.map(m=>{const im=new THREE.InstancedMesh(winGeo,m,2600);im.castShadow=false;im.receiveShadow=true;scene.add(im);return im;});
 let windowCounts=[0,0,0];const dummy=new THREE.Object3D();
 function putWindow(x,y,z,rot,kind=0){if(windowCounts[kind]>=2600)return;dummy.position.set(x,y,z);dummy.rotation.set(0,rot,0);dummy.updateMatrix();winMeshes[kind].setMatrixAt(windowCounts[kind]++,dummy.matrix);}
-const buildingPalette=[0xe9a58d,0xdbc69e,0x9bc7c9,0xc0a8ca,0xe5ddd0,0xd18d81,0xa3b5aa,0xe8c37d];
+const buildingPalette=[0xf1a6a0,0xf2c9a6,0x9edbd5,0xc7b1d9,0xf0e5cf,0xe58f91,0x9dc5b8,0xf4d68e,0xa9d9e3];
 function makeBuilding(x,z,w,d,h,color){
-  const group=new THREE.Group();group.position.set(x,0,z);const bm=mat(color,.76,.02);
+  const group=new THREE.Group();group.position.set(x,0,z);const bm=mat(color,.7,.025);
   const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bm);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;group.add(body);
-  const roof=box(w+.35,.22,d+.35,mat(0x8c817b),group,0,h+.1,0);
-  if(h>22){const pent=box(w*.34,1.5,d*.32,mat(0x8b8885),group,w*.17,h+1,0);pent.position.y=h+.9;}
-  // façade windows on all four sides.
+  // Art Deco Miami roofline: stepped parapets and a slim central tower.
+  box(w+.42,.24,d+.42,mat(0xf0dfc8,.72),group,0,h+.1,0);
+  if(h>15){box(w*.78,.5,d*.74,mat(0xe8d6c1),group,0,h+.43,0);box(w*.52,1.05,d*.46,mat(color,.64),group,0,h+1.15,0);}
+  if(h>28){box(w*.28,2.4,d*.25,mat(color,.62),group,-w*.08,h+2.55,0);}
+  // Recessed-looking windows and horizontal Deco eyebrows.
   const floors=Math.max(2,Math.floor((h-3)/4.2)),colsFront=Math.max(2,Math.floor(w/3.2)),colsSide=Math.max(2,Math.floor(d/3.2));
   for(let f=0;f<floors;f++){const yy=3+f*4.1;if(yy>h-1.6)continue;
     for(let c=0;c<colsFront;c++){const xx=-w/2+2+(c*Math.max(1,(w-4)/(colsFront-1)));putWindow(x+xx,yy,z+d/2+.065,0,Math.floor(rand(0,3)));putWindow(x+xx,yy,z-d/2-.065,Math.PI,Math.floor(rand(0,3)));}
     for(let c=0;c<colsSide;c++){const zz=-d/2+2+(c*Math.max(1,(d-4)/(colsSide-1)));putWindow(x+w/2+.065,yy,z+zz,Math.PI/2,Math.floor(rand(0,3)));putWindow(x-w/2-.065,yy,z+zz,-Math.PI/2,Math.floor(rand(0,3)));}
   }
+  // Decorative horizontal bands, pastel vertical fins and glowing hotel signage.
+  const decoMat=Math.random()<.5?mats.neonPink:mats.neonCyan;
+  if(h>12){box(w*.92,.12,.16,decoMat,group,0,Math.min(h-2,7),d/2+.12);box(w*.92,.1,.16,mat(0xf6e6d2),group,0,h-1.2,d/2+.12);}
+  if(w>12){for(let fx of [-w*.38,w*.38])box(.16,h*.72,.16,mat(0xf4e4d2),group,fx,h*.49,d/2+.15);}
+  if(Math.random()<.48){const sign=box(Math.min(w*.82,8),1.25,.2,decoMat,group,0,Math.min(h-2,5.4),d/2+.19);sign.castShadow=false;}
   scene.add(group);buildings.push({x,z,w,d,h});obstacles.push({x,z,rx:w/2,rz:d/2,type:'building'});
-  if(Math.random()<.25){const sign=box(Math.min(w*.8,7),1.2,.18,mat(choose([0xf56c9c,0x43b9c6,0xffd175])),group,0,Math.min(h-2,5),d/2+.13);sign.castShadow=false;}
 }
 // Block infill: leave broad roads and a central civic plaza.
 for(let bx=-150;bx<=150;bx+=60)for(let bz=-150;bz<=150;bz+=60){
@@ -126,6 +137,8 @@ for(let i=0;i<45;i++){const x=rand(-195,195),z=rand(-195,195);if(Math.abs(x%60)<
 
 // A small pier and a waterfront promenade.
 const pier=box(34,.7,12,mat(0x806144),scene,185,.15,-85);for(let i=0;i<9;i++){box(.5,2,.5,mats.trunk,scene,170+i*4,.0,-90);box(.5,2,.5,mats.trunk,scene,170+i*4,.0,-80);}
+// Beach umbrellas and loungers make the waterfront read as Miami Beach.
+for(let i=0;i<13;i++){const z=-170+i*27,x=196+rand(-12,12);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,2.15,7),mat(0xeee1c8));stem.position.set(x,1.05,z);scene.add(stem);const canopy=new THREE.Mesh(new THREE.ConeGeometry(1.65,.42,12),mat(i%2?0xf36f91:0x50c9c5));canopy.position.set(x,2.25,z);canopy.rotation.x=Math.PI;scene.add(canopy);const bed=box(1.2,.18,2.2,mat(0xf1dfc4),scene,x+2,.28,z);bed.rotation.y=.18;}
 
 // Character rigs.
 function makeHuman(isPlayer=false){const g=new THREE.Group();const skin=mat(isPlayer?0xc78e6a:choose([0x9e725c,0xd1a07e,0x704d40,0xc98e72]));const shirt=mat(isPlayer?0xf0f0eb:choose([0x426b86,0xc56b72,0x4d765f,0x343d52,0xc5a75f]));const pants=mat(0x263244);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,4,8),shirt);torso.position.y=1.1;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),skin);head.position.y=1.82;head.castShadow=true;g.add(head);
@@ -146,7 +159,7 @@ function makeCar(kind='civilian',color=0xec6294){const g=new THREE.Group();const
   for(const x of [-.72,.72]){box(.35,.22,.16,lamp,g,x,.83,-2.19);box(.32,.23,.12,tail,g,x,.8,2.19);}
   const wheels=[];for(const x of [-1,1])for(const z of [-1.4,1.4]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.26,14),mats.rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.39,z);wheel.castShadow=true;g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.275,10),mat(0x92979d,.32,.7));hub.rotation.z=Math.PI/2;wheel.add(hub);wheels.push({mesh:wheel,front:z<0});}
   if(kind==='police'){const bar=box(1.1,.18,.3,trim,g,0,1.92,-.1);const red=box(.39,.18,.26,mat(0xff283c,.2,.1),g,-.3,2.05,-.1);const blue=box(.39,.18,.26,mat(0x247cff,.2,.1),g,.3,2.05,-.1);g.userData.siren=[red,blue];}
-  g.userData={...(g.userData||{}),kind,wheels, speed:0,heading:0,steer:0,health:100};scene.add(g);return g;}
+  g.userData={...(g.userData||{}),kind,wheels,body,speed:0,heading:0,steer:0,steerAngle:0,vx:0,vz:0,health:100};scene.add(g);return g;}
 const playerCar=makeCar('player',0xe85a91);playerCar.position.set(6,0,5);playerCar.rotation.y=-.1;
 for(let i=0;i<18;i++){
   const vertical=Math.random()<.5,road=choose([-180,-120,-60,0,60,120,180]),lane=choose([-3.8,3.8]),t=rand(-195,195);const c=makeCar('traffic',choose([0x55a9c5,0xe0b75e,0xdb766d,0xddd8ca,0x806fba,0x4f896c]));
@@ -156,21 +169,21 @@ for(let i=0;i<18;i++){
 
 // Missions and visible checkpoint marker.
 const missions=[
- {name:'ДОСТАВКА В ПОРТ',text:'Доберись до порта на востоке города.',x:178,z:-88,reward:250},
- {name:'ПОСЫЛКА В ДЕЛЬТУ',text:'Отвези документы к жилому кварталу.',x:-145,z:148,reward:400},
- {name:'БЫСТРЫЙ ЗАЕЗД',text:'Доберись до гостиницы на побережье.',x:166,z:18,reward:600}
+ {name:'ЗАКАЗ OCEAN DRIVE',text:'Доставь посылку в отель на Ocean Drive.',x:178,z:-88,reward:250},
+ {name:'КУРЬЕР LITTLE HAVANA',text:'Отвези документы в район Little Havana.',x:-145,z:148,reward:400},
+ {name:'ЗАКАТ У VICE BEACH',text:'Доберись до отеля на набережной Vice Beach.',x:166,z:18,reward:600}
 ];
 const marker=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(5,.32,10,40),mat(0xffd16e,.3,.2));ring.rotation.x=Math.PI/2;ring.position.y=.35;marker.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.65,9,12,1,true),new THREE.MeshBasicMaterial({color:0xffcb70,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=5;marker.add(beam);scene.add(marker);
 function setMission(){const m=missions[missionIndex%missions.length];marker.position.set(m.x,0,m.z);document.getElementById('missionTitle').textContent=`ЗАДАНИЕ · ${String(missionIndex+1).padStart(2,'0')} — ${m.name}`;document.getElementById('missionText').textContent=m.text;}
 setMission();
 
 function notify(text){const el=document.getElementById('toast');el.textContent=text;el.classList.add('show');toastTimer=3.1;}
-function save(){try{localStorage.setItem('grandcity_cash',String(cash));localStorage.setItem('grandcity_mission',String(missionIndex));}catch{}}
-try{const saved=Number(localStorage.getItem('grandcity_cash'));if(Number.isFinite(saved)&&saved>=0)cash=saved;const mi=Number(localStorage.getItem('grandcity_mission'));if(Number.isInteger(mi)&&mi>=0)missionIndex=mi;setMission();}catch{}
+function save(){try{localStorage.setItem('vicecity_cash',String(cash));localStorage.setItem('vicecity_mission',String(missionIndex));}catch{}}
+try{const saved=Number(localStorage.getItem('vicecity_cash'));if(Number.isFinite(saved)&&saved>=0)cash=saved;const mi=Number(localStorage.getItem('vicecity_mission'));if(Number.isInteger(mi)&&mi>=0)missionIndex=mi;setMission();}catch{}
 function updateHud(){document.getElementById('money').textContent='$'+cash.toLocaleString('en-US');document.getElementById('healthBar').style.width=health+'%';document.getElementById('healthText').textContent='Здоровье '+Math.round(health)+'%';document.getElementById('wanted').textContent='★'.repeat(wantedLevel)+'☆'.repeat(6-wantedLevel);document.getElementById('statusLine').textContent=wantedLevel?'Полиция ведёт погоню':'Чисто · город спокоен';document.getElementById('vehicleHud').style.display=insideCar?'block':'none';if(insideCar&&activeCar)document.getElementById('speed').innerHTML=Math.round(Math.abs(activeCar.userData.speed)*3.6)+' <small>КМ/Ч</small>';}
 function raiseWanted(level=1,reason='Полиция заметила нарушение'){wantedLevel=clamp(wantedLevel+level,0,6);heatTimer=28;notify(`${reason} · РОЗЫСК ${wantedLevel}/6`);updateHud();}
 function nearestCar(){let best=null,bestD=5;for(const c of [playerCar,...traffic]){const d=dist2(player.group.position,c.position);if(d<bestD){bestD=d;best=c;}}return best;}
-function enterExitCar(){if(!insideCar){const c=nearestCar();if(!c){notify('Рядом нет автомобиля');return;}insideCar=true;activeCar=c;player.group.visible=false;playerVel.set(0,0,0);notify(c===playerCar?'Ты сел в свой автомобиль':'Автомобиль теперь твой');camDistance=10.5;}else{if(Math.abs(activeCar.userData.speed)>3.5){notify('Сначала останови автомобиль');return;}const off=new THREE.Vector3(Math.sin(activeCar.rotation.y+Math.PI/2)*2.2,0,Math.cos(activeCar.rotation.y+Math.PI/2)*2.2);player.group.position.copy(activeCar.position).add(off);player.group.position.y=0;player.group.visible=true;insideCar=false;activeCar=null;camDistance=7.5;notify('Ты вышел из автомобиля');}}
+function enterExitCar(){if(!insideCar){const c=nearestCar();if(!c){notify('Рядом нет автомобиля');return;}insideCar=true;activeCar=c;activeCar.userData.vx=Math.sin(activeCar.userData.heading)*activeCar.userData.speed;activeCar.userData.vz=-Math.cos(activeCar.userData.heading)*activeCar.userData.speed;player.group.visible=false;playerVel.set(0,0,0);notify(c===playerCar?'Ты сел в свой автомобиль':'Автомобиль теперь твой');camDistance=10.5;}else{if(Math.abs(activeCar.userData.speed)>3.5){notify('Сначала останови автомобиль');return;}const off=new THREE.Vector3(Math.sin(activeCar.rotation.y+Math.PI/2)*2.2,0,Math.cos(activeCar.rotation.y+Math.PI/2)*2.2);player.group.position.copy(activeCar.position).add(off);player.group.position.y=0;player.group.visible=true;activeCar.userData.vx=0;activeCar.userData.vz=0;activeCar.userData.speed=0;insideCar=false;activeCar=null;camDistance=7.5;notify('Ты вышел из автомобиля');}}
 
 function circleBlocked(x,z,r,ignore=[]){for(const o of obstacles){let dx=x-o.x,dz=z-o.z;const px=Math.max(Math.abs(dx)-o.rx,0),pz=Math.max(Math.abs(dz)-o.rz,0);if(px*px+pz*pz<r*r)return true;}return false;}
 function resolveCarStatic(car,oldX,oldZ){if(circleBlocked(car.position.x,car.position.z,1.35)){car.position.x=oldX;car.position.z=oldZ;car.userData.speed*=-.18;}}
@@ -198,7 +211,7 @@ const mapCanvas=document.getElementById('map'),mapCtx=mapCanvas.getContext('2d')
 function drawMap(){const c=mapCtx,w=256,h=256;c.clearRect(0,0,w,h);c.fillStyle='#283c4b';c.fillRect(0,0,w,h);c.fillStyle='#343b45';for(let v=-180;v<=180;v+=60){const x=128+(v-(insideCar&&activeCar?activeCar.position.x:player.group.position.x))*.48;const z=128+(v-(insideCar&&activeCar?activeCar.position.z:player.group.position.z))*.48;c.fillRect(x-4,0,8,256);c.fillRect(0,z-4,256,8);}const p=insideCar&&activeCar?activeCar.position:player.group.position;const sx=128+(marker.position.x-p.x)*.48,sz=128+(marker.position.z-p.z)*.48;c.fillStyle='#ffd16e';c.beginPath();c.arc(sx,sz,6,0,Math.PI*2);c.fill();for(const cop of police){const x=128+(cop.position.x-p.x)*.48,z=128+(cop.position.z-p.z)*.48;c.fillStyle='#55baff';c.fillRect(x-3,z-3,6,6);}c.save();c.translate(128,128);c.rotate(-(insideCar&&activeCar?activeCar.rotation.y:player.group.rotation.y));c.fillStyle='#ff78ad';c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.fill();c.restore();c.strokeStyle='#ffffff55';c.lineWidth=2;c.strokeRect(2,2,252,252);}
 
 function showGameover(){running=false;document.getElementById('gameover').style.display='grid';}
-function respawn(){health=100;wantedLevel=0;heatTimer=0;damageTimer=0;for(const c of police)scene.remove(c);police.length=0;if(insideCar){insideCar=false;activeCar=null;player.group.visible=true;}player.group.position.set(0,0,0);player.group.rotation.y=0;playerVel.set(0,0,0);playerCar.position.set(6,0,5);playerCar.userData.speed=0;playerCar.rotation.y=0;document.getElementById('gameover').style.display='none';running=true;updateHud();notify('Ты вернулся в город');}
+function respawn(){health=100;wantedLevel=0;heatTimer=0;damageTimer=0;for(const c of police)scene.remove(c);police.length=0;if(insideCar){insideCar=false;activeCar=null;player.group.visible=true;}player.group.position.set(0,0,0);player.group.rotation.y=0;playerVel.set(0,0,0);playerCar.position.set(6,0,5);playerCar.userData.speed=0;playerCar.userData.vx=0;playerCar.userData.vz=0;playerCar.userData.heading=0;playerCar.rotation.y=0;document.getElementById('gameover').style.display='none';running=true;updateHud();notify('Ты вернулся в Вайс-Сити');}
 
 function updatePedestrians(dt){for(const p of pedestrians){if(p.down)continue;p.turn-=dt;if(p.turn<=0){p.dir+=rand(-1.5,1.5);p.turn=rand(2.4,6.5);}const target=insideCar&&activeCar?activeCar.position:player.group.position;const d=dist2({x:p.x,z:p.z},target);if(d<7&&insideCar&&Math.abs(activeCar.userData.speed)>8){p.dir=Math.atan2(p.x-target.x,p.z-target.z);p.alert=1.5;}p.x+=Math.sin(p.dir)*p.speed*dt;p.z+=Math.cos(p.dir)*p.speed*dt;if(circleBlocked(p.x,p.z,.25)){p.dir+=Math.PI*rand(.55,1.45);}p.rig.group.position.set(p.x,0,p.z);p.rig.group.rotation.y=p.dir;p.rig.phase+=dt*(p.alert?8:4);const swing=Math.sin(p.rig.phase)*.45;p.rig.armL.rotation.x=swing;p.rig.armR.rotation.x=-swing;p.rig.legL.rotation.x=-swing;p.rig.legR.rotation.x=swing;p.alert=Math.max(0,p.alert-dt);
     if(insideCar&&d<1.45&&Math.abs(activeCar.userData.speed)>10&&!p.down){p.down=true;p.rig.group.rotation.z=1.2;p.rig.group.position.y=.05;raiseWanted(1,'ДТП с пешеходом');activeCar.userData.speed*=.9;}
@@ -210,17 +223,49 @@ function updateTraffic(dt){for(const c of traffic){const h=c.userData.heading,s=
 function updateOnFoot(dt){let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);const mag=Math.hypot(f,s)||1;f/=mag;s/=mag;const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));const move=forward.multiplyScalar(f).add(right.multiplyScalar(s));const sprint=keys.ShiftLeft||keys.ShiftRight;const max=sprint?8.2:5.1;const desired=move.multiplyScalar(max);playerVel.x=THREE.MathUtils.damp(playerVel.x,desired.x,move.lengthSq()?12:8,dt);playerVel.z=THREE.MathUtils.damp(playerVel.z,desired.z,move.lengthSq()?12:8,dt);movePlayer(playerVel.x*dt,playerVel.z*dt);
   if(keys.Space&&onGround){verticalVel=6.6;onGround=false;}verticalVel-=19*dt;player.group.position.y+=verticalVel*dt;if(player.group.position.y<=0){player.group.position.y=0;verticalVel=0;onGround=true;}
   const moving=Math.hypot(playerVel.x,playerVel.z)>.4;if(moving){const desiredRot=Math.atan2(playerVel.x,playerVel.z);let d=Math.atan2(Math.sin(desiredRot-player.group.rotation.y),Math.cos(desiredRot-player.group.rotation.y));player.group.rotation.y+=d*clamp(dt*10,0,1);}player.phase=(player.phase||0)+dt*(moving?9:2);const swing=moving?Math.sin(player.phase)*.48:Math.sin(player.phase)*.04;player.armL.rotation.x=swing;player.armR.rotation.x=-swing;player.legL.rotation.x=-swing;player.legR.rotation.x=swing;}
-function updateCar(dt){if(!insideCar||!activeCar)return;const car=activeCar;const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=car.userData.speed;const accel=f>=0?17:11;speed+=f*accel*dt;speed*=Math.exp(-(keys.Space?2.4:.55)*dt);speed=clamp(speed,-9,34);const steerRate=(.38+Math.min(Math.abs(speed)/12,1)*1.6);car.userData.heading+=s*steerRate*dt*Math.sign(speed||1);car.userData.steer=s*.35;car.rotation.y=car.userData.heading;const ox=car.position.x,oz=car.position.z;car.position.x+=Math.sin(car.userData.heading)*speed*dt;car.position.z-=Math.cos(car.userData.heading)*speed*dt;resolveCarStatic(car,ox,oz);if(car.position.x!==ox||car.position.z!==oz){if(Math.abs(speed)>7)raiseWanted(1,'Столкновение с объектом');}
-  car.position.x=clamp(car.position.x,-215,215);car.position.z=clamp(car.position.z,-215,215);animateWheels(car,dt,speed);player.group.position.copy(car.position);
+function updateCar(dt){
+  if(!insideCar||!activeCar)return;
+  const car=activeCar,u=car.userData;
+  const throttle=(keys.KeyW?1:0),brake=(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),handbrake=!!keys.Space;
+  let heading=u.heading;
+  let forwardX=Math.sin(heading),forwardZ=-Math.cos(heading),rightX=Math.cos(heading),rightZ=Math.sin(heading);
+  // Project world velocity into the car's local forward/lateral axes.
+  let longitudinal=(u.vx||0)*forwardX+(u.vz||0)*forwardZ;
+  let lateral=(u.vx||0)*rightX+(u.vz||0)*rightZ;
+  if(throttle)longitudinal+=22*dt;
+  if(brake){if(longitudinal>1.0)longitudinal=Math.max(0,longitudinal-34*dt);else longitudinal-=12*dt;}
+  const drag=(handbrake?1.35:.34)+Math.abs(longitudinal)*.018;
+  longitudinal*=Math.exp(-drag*dt);
+  longitudinal=clamp(longitudinal,-11,42);
+  // A bicycle-model steering response; handbrake releases rear grip for controlled slides.
+  u.steerAngle=THREE.MathUtils.damp(u.steerAngle,steer*(handbrake?.58:.43),handbrake?7:4.8,dt);
+  const wheelbase=2.72;
+  const yawRate=(Math.abs(longitudinal)>.08?longitudinal/wheelbase*Math.tan(u.steerAngle):0);
+  u.heading+=yawRate*dt;
+  heading=u.heading;car.rotation.y=heading;u.steer= u.steerAngle;
+  forwardX=Math.sin(heading);forwardZ=-Math.cos(heading);rightX=Math.cos(heading);rightZ=Math.sin(heading);
+  lateral*=Math.exp(-(handbrake?1.25:6.2)*dt);
+  u.vx=forwardX*longitudinal+rightX*lateral;u.vz=forwardZ*longitudinal+rightZ*lateral;
+  const ox=car.position.x,oz=car.position.z;
+  car.position.x+=u.vx*dt;car.position.z+=u.vz*dt;
+  if(circleBlocked(car.position.x,car.position.z,1.38)){
+    car.position.x=ox;car.position.z=oz;longitudinal*=-.2;lateral*=.12;
+    u.vx=forwardX*longitudinal+rightX*lateral;u.vz=forwardZ*longitudinal+rightZ*lateral;
+    if(Math.abs(u.speed)>7)raiseWanted(1,'Столкновение с препятствием');
+  }
+  if(Math.abs(car.position.x)>=215||Math.abs(car.position.z)>=215){car.position.x=clamp(car.position.x,-215,215);car.position.z=clamp(car.position.z,-215,215);u.vx*= -.25;u.vz*= -.25;}
+  u.speed=longitudinal;
+  if(u.body)u.body.rotation.z=THREE.MathUtils.damp(u.body.rotation.z,-u.steerAngle*clamp(Math.abs(longitudinal)/22,0,1)*.22,7,dt);
+  animateWheels(car,dt,longitudinal);player.group.position.copy(car.position);
 }
 function updateMission(dt){const m=missions[missionIndex%missions.length];const p=insideCar&&activeCar?activeCar.position:player.group.position;if(Math.hypot(p.x-m.x,p.z-m.z)<9){cash+=m.reward;missionIndex++;missionComplete++;save();notify(`ЗАДАНИЕ ВЫПОЛНЕНО · +$${m.reward}`);setMission();}}
 function updateWanted(dt){if(wantedLevel<=0)return;heatTimer-=dt;const p=insideCar&&activeCar?activeCar.position:player.group.position;let near=false;for(const c of police)if(dist2(c.position,p)<48)near=true;if(heatTimer<=0&&!near){wantedLevel=Math.max(0,wantedLevel-1);heatTimer=18;if(wantedLevel===0){notify('Полиция потеряла тебя');}}}
 
 function updateCamera(dt){const target=insideCar&&activeCar?activeCar.position:player.group.position;const dist=insideCar?10.5:camDistance;const height=insideCar?3.4:2.65;const pitch=camPitch;const horiz=dist*Math.cos(pitch);const pos=new THREE.Vector3(target.x+Math.sin(camYaw)*horiz,target.y+height+Math.sin(pitch)*dist*.8,target.z+Math.cos(camYaw)*horiz);camera.position.lerp(pos,1-Math.exp(-7*dt));camera.lookAt(target.x,target.y+(insideCar?1.1:1.15),target.z);}
 
-function startGame(){document.getElementById('start').style.display='none';document.getElementById('hud').style.display='block';running=true;paused=false;gameStarted=true;canvas.focus();updateHud();notify('Добро пожаловать в город. Выполни первое задание.');}
+function startGame(){document.getElementById('start').style.display='none';document.getElementById('hud').style.display='block';running=true;paused=false;gameStarted=true;canvas.focus();updateHud();notify('Добро пожаловать в Вайс-Сити. Начни с Ocean Drive.');}
 function togglePause(){if(!gameStarted)return;if(!paused){paused=true;running=false;document.getElementById('pause').style.display='grid';}else{paused=false;running=true;document.getElementById('pause').style.display='none';canvas.focus();}}
-function restart(){cash=0;health=100;wantedLevel=0;heatTimer=0;missionIndex=0;setMission();save();if(insideCar){insideCar=false;activeCar=null;player.group.visible=true;}player.group.position.set(0,0,0);playerCar.position.set(6,0,5);playerCar.rotation.y=0;playerCar.userData.speed=0;for(const c of police)scene.remove(c);police.length=0;document.getElementById('pause').style.display='none';paused=false;running=true;updateHud();notify('Новая игра · баланс $0');}
+function restart(){cash=0;health=100;wantedLevel=0;heatTimer=0;missionIndex=0;setMission();save();if(insideCar){insideCar=false;activeCar=null;player.group.visible=true;}player.group.position.set(0,0,0);playerCar.position.set(6,0,5);playerCar.rotation.y=0;playerCar.userData.speed=0;playerCar.userData.vx=0;playerCar.userData.vz=0;playerCar.userData.heading=0;for(const c of police)scene.remove(c);police.length=0;document.getElementById('pause').style.display='none';paused=false;running=true;updateHud();notify('Новая игра · баланс $0');}
 
 document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('resumeBtn').addEventListener('click',togglePause);
